@@ -159,7 +159,27 @@ export function detectHeading(line: ParsedLine): { key: string; title: string } 
 /** Splits lines into ordered section spans. Lines before the first heading go to 'header'. */
 export function splitSections(lines: ParsedLine[]): SectionSpan[] {
   const sections: SectionSpan[] = [{ key: 'header', title: 'Header', lines: [] }];
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const current = sections[sections.length - 1];
+    // A PDF table may emit its label and values as separate text runs.
+    if (current.key === 'skills') {
+      const next = lines[i + 1];
+      const sameRow = next && line.y != null && next.y != null &&
+        line.pageNumber === next.pageNumber && Math.abs(line.y - next.y) < 2;
+      const label = line.text.trim();
+      if (sameRow && /^[A-Za-z][A-Za-z &/+()-]{1,34}$/.test(label) && next.text.includes(',')) {
+        current.lines.push({ ...line, text: label + ': ' + next.text });
+        i++;
+        continue;
+      }
+      // Long labels can leave too little whitespace to form a second column.
+      const inline = label.match(/^(Cloud & DevOps|Messaging & Data|Tools & Platforms|Frameworks|Databases)\s+(.+,.+)$/i);
+      if (inline) {
+        current.lines.push({ ...line, text: inline[1] + ': ' + inline[2] });
+        continue;
+      }
+    }
     const heading = detectHeading(line);
     if (heading) {
       // A repeated heading simply opens another span; field parsers read all

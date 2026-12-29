@@ -141,7 +141,7 @@ export function splitTitleAndDescription(text: string): { title: string; descrip
     const rawTitle = dotMatch[1].trim();
     const rawDesc = dotMatch[2].trim();
     const firstWord = rawTitle.split(/\s+/)[0].toLowerCase();
-    if (!COMMON_ACTION_VERBS.has(firstWord) && rawTitle.split(/\s+/).length <= 6 && rawDesc.length > 0) {
+    if ((!COMMON_ACTION_VERBS.has(firstWord) || /^[A-Z][a-z]+ (?:[A-Z][\w/-]* ){1,3}(?:Pipeline|Platform|System|Dashboard|Service|Tool)$/.test(rawTitle)) && rawTitle.split(/\s+/).length <= 6 && rawDesc.length > 0) {
       return {
         title: cleanStrayPipes(rawTitle),
         description: cleanStrayPipes(rawDesc),
@@ -720,6 +720,7 @@ export function parseSkills(
   const soft: string[] = [];
   const categories: SkillCategory[] = [];
 
+  const skillWords = (value: string) => value.replace(/\s*\([^()]*\)$/, '').split(/\s+/).length;
   const push = (arr: string[], token: string) => {
     let clean = cleanStrayPipes(token.replace(/\s{2,}/g, ' '));
     // Trim oversized entries (sentences accidentally parsed as skills)
@@ -727,7 +728,7 @@ export function parseSkills(
       clean = clean.slice(0, 50).trim().replace(/[,\-;:\s]+$/, '');
     }
     // Reject full sentences or long prose paragraphs
-    if (clean.split(/\s+/).length > 5 || /^(?:experienced|responsible|demonstrated|skilled|worked|developed|built|managed)\b/i.test(clean)) {
+    if (skillWords(clean) > 5 || /^(?:experienced|responsible|demonstrated|skilled|worked|developed|built|managed)\b/i.test(clean)) {
       return;
     }
     if (clean && clean.length >= 2 && !arr.some((t) => t.toLowerCase() === clean.toLowerCase())) {
@@ -749,12 +750,16 @@ export function parseSkills(
         const target = part === 'soft' ? soft : technical;
 
         const catItems: string[] = [];
-        for (const token of splitSkillList(body)) {
+        // Keep tool names like CI/CD and parenthesized option lists intact.
+        const tokens = categoryName && body.includes(',')
+          ? body.split(/[,;|](?![^()]*\))/).map(t => t.trim())
+          : splitSkillList(body);
+        for (const token of tokens) {
           let cleanedToken = cleanStrayPipes(token);
           if (cleanedToken.length > 50) {
             cleanedToken = cleanedToken.slice(0, 50).trim().replace(/[,\-;:\s]+$/, '');
           }
-          if (!cleanedToken || cleanedToken.length < 2 || cleanedToken.split(/\s+/).length > 5) continue;
+          if (!cleanedToken || cleanedToken.length < 2 || skillWords(cleanedToken) > 5) continue;
           if (/^(?:experienced|responsible|demonstrated|skilled|worked|developed|built|managed)\b/i.test(cleanedToken)) continue;
           const isSoft = SOFT_SKILLS.some((s) => s.toLowerCase() === cleanedToken.toLowerCase());
           push(isSoft && target === technical ? soft : target, cleanedToken);
@@ -798,6 +803,13 @@ export function parseSkills(
     cat.items = cat.items.slice(0, 50);
   }
 
+  // Mixed lists can contain both labelled rows and standalone skills.
+  // Preserve the latter when the renderer switches to grouped layout.
+  if (categories.length) {
+    const grouped = new Set(categories.flatMap(c => c.items.map(item => item.toLowerCase())));
+    const remaining = cappedTechnical.filter(item => !grouped.has(item.toLowerCase()));
+    if (remaining.length) categories.push({category: 'Additional skills', items: remaining});
+  }
   return { technical: cappedTechnical, soft: cappedSoft, categories };
 }
 
@@ -1001,8 +1013,11 @@ export function parseCertifications(sections: SectionSpan[]): RawCertification[]
   const certifications: RawCertification[] = [];
   for (const span of sections) {
     if (!span.key.split('+').includes('certifications')) continue;
-    for (const raw of linesForPart(span, 'certifications')) {
-      const text = stripBulletPrefix(raw.text.trim());
+    const rows = linesForPart(span, 'certifications').map(l => stripBulletPrefix(l.text.trim()));
+    const list = rows.join(' ').replace(/^certs?\s*:\s*/i, '');
+    const entries = /^certs?\s*:/i.test(rows[0] || '') && list.includes(';') ? list.split(';') : rows;
+    for (const entry of entries) {
+      const text = entry.trim();
       if (!text) continue;
       const year = text.match(/(?:19|20)\d{2}/)?.[0] || '';
       const issuer =

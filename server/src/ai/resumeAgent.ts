@@ -282,6 +282,17 @@ function findItem(resume: ResumeData, itemId: string): { bullets: string[]; labe
 }
 
 /** Apply a truth-validated AI proposal to the base resume. Returns number of applied changes. */
+// A technology or metric from another role is not evidence for this bullet.
+export function checkItemRewrite(text: string, master: ResumeData, itemId: string) {
+  const experience = master.experience.filter(item => item.id === itemId);
+  const projects = master.projects.filter(item => item.id === itemId);
+  if (experience.length + projects.length !== 1) return { ok: false, unsupported: ['Unknown item'] };
+  return isBulletTruthful(text, {
+    ...master, experience, projects, summary: '', education: [], certifications: [],
+    skills: { technical: [], soft: [] }, achievements: [],
+  });
+}
+
 function applyProposal(
   base: ResumeData,
   proposal: TailoringProposal,
@@ -321,7 +332,7 @@ function applyProposal(
     }
     const current = item.bullets[b.index];
     if (b.text === current) continue;
-    const check = isBulletTruthful(b.text, master);
+    const check = checkItemRewrite(b.text, master, b.itemId);
     if (check.ok) {
       item.bullets[b.index] = b.text.trim();
       changeLog.push({
@@ -477,7 +488,7 @@ function applyCritiqueSuggestions(
       meta.rejectedCount++;
       continue;
     }
-    const check = isBulletTruthful(s.suggested, master);
+    const check = checkItemRewrite(s.suggested, master, s.itemId);
     if (!check.ok) {
       meta.rejectedCount++;
       continue;
@@ -716,7 +727,7 @@ export async function critiqueResume(
     // Truth-guard the suggestions against the MASTER before surfacing them.
     const appliedSuggestions: CritiqueSuggestion[] = [];
     for (const s of critique.suggestions) {
-      const check = isBulletTruthful(s.suggested, master);
+      const check = s.itemId ? checkItemRewrite(s.suggested, master, s.itemId) : isBulletTruthful(s.suggested, master);
       if (check.ok && s.suggested.trim() !== s.current.trim()) appliedSuggestions.push(s);
     }
     return { critique, appliedSuggestions };

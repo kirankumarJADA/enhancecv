@@ -80,7 +80,7 @@ export default function ResumePreview({
     (k) => !(resume.hiddenSections || []).includes(k)
   );
 
-  const contactBits = [p.headline, p.email, p.phone, p.location].filter(Boolean) as string[];
+  const contactBits = [p.location, p.phone, p.email].filter(Boolean) as string[];
   const linkBits = [p.linkedin, p.github, p.portfolio].filter(Boolean) as string[];
 
   const isA4 = (pageSize || 'A4').toUpperCase() === 'A4';
@@ -182,12 +182,17 @@ export default function ResumePreview({
           }
           case 'skills': {
             const tech = resume.skills.technical.filter(Boolean);
-            const soft = resume.skills.soft.filter(Boolean);
-            if (tech.length === 0 && soft.length === 0) return null;
+            const groups = resume.skills.categories?.filter(group => group.items.length) ?? [];
+            const grouped = new Set(groups.flatMap(group => group.items.map(item => item.toLowerCase())));
+            const soft = resume.skills.soft.filter(item => item && !grouped.has(item.toLowerCase()));
+            if (!groups.length && tech.length === 0 && soft.length === 0) return null;
             return (
               <section key={key}>
                 <Heading template={template}>{SECTION_LABELS[key]}</Heading>
-                {tech.length > 0 && (
+                {groups.map((group, i) => (
+                  <p key={i}><strong>{group.category}:</strong> {group.items.join(', ')}</p>
+                ))}
+                {!groups.length && tech.length > 0 && (
                   <p>
                     <strong>Technical Skills:</strong> {tech.join(', ')}
                   </p>
@@ -230,7 +235,7 @@ export default function ResumePreview({
                 <ul style={{ margin: 0, paddingLeft: 16 }}>
                   {resume.certifications.map((c) => (
                     <li key={c.id} style={{ listStyle: 'disc' }}>
-                      {[c.name, c.issuer, c.year].filter(Boolean).join(' — ')}
+                      {[c.name, ...[c.issuer, c.year].filter(v => v && !c.name.toLowerCase().includes(v.toLowerCase()))].filter(Boolean).join(' — ')}
                     </li>
                   ))}
                 </ul>

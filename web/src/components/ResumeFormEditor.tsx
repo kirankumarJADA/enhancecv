@@ -1,3 +1,4 @@
+import { updateSkills } from '../lib/updateSkills';
 // Full resume form editor used by onboarding review, the Master CV page and
 // the resume editor's editing pane.
 
@@ -466,11 +467,11 @@ function SkillsSection({ resume, patch }: { resume: ResumeData; patch: Patch }) 
     <div className="space-y-5">
       <div>
         <label className="label">Technical skills</label>
-        <ChipInput values={resume.skills.technical} placeholder="Type a skill and press Enter (e.g. Java)" onChange={(v) => patch((d) => { d.skills.technical = v; })} />
+        <ChipInput values={resume.skills.technical} placeholder="Type a skill and press Enter (e.g. Java)" onChange={(v) => patch((d) => { updateSkills(d.skills, 'technical', v); })} />
       </div>
       <div>
         <label className="label">Soft skills</label>
-        <ChipInput values={resume.skills.soft} placeholder="e.g. Communication" onChange={(v) => patch((d) => { d.skills.soft = v; })} />
+        <ChipInput values={resume.skills.soft} placeholder="e.g. Communication" onChange={(v) => patch((d) => { updateSkills(d.skills, 'soft', v); })} />
       </div>
     </div>
   );

@@ -150,6 +150,29 @@ async function parsePdf(bufData, maxPages, entryUrl) {
       });
     }
 
+    // Icon links often contain only a username in the visible text. Restore
+    // only profile URLs whose final segment matches the printed handle.
+    if (p === 1) {
+      const annotations = await page.getAnnotations().catch(() => []);
+      const profiles = new Map();
+      for (const { url, rect } of annotations) {
+        if (!url || !/^https?:[/][/](?:www[.])?(?:linkedin[.]com[/]in|github[.]com)[/][a-z0-9_-]{2,100}[/]?$/i.test(url)) continue;
+        const handle = url.split('/').filter(Boolean).pop();
+        if (!Array.isArray(rect) || rect.length !== 4) continue;
+        const key = handle.toLowerCase();
+        const links = profiles.get(key) || [];
+        links.push({url, rect});
+        profiles.set(key, links);
+      }
+      for (const item of items) {
+        if (item.y < viewport.height * 0.75) continue;
+        const links = profiles.get(item.text.trim().toLowerCase());
+        const match = links?.find(({rect: [left, bottom, right, top]}) =>
+          item.x >= left - 2 && item.x <= right + 2 && item.y >= bottom - 2 && item.y <= top + 2);
+        if (match) item.text = match.url;
+      }
+    }
+
     pages.push({
       pageNumber: p,
       width: viewport.width,

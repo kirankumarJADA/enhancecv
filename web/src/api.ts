@@ -144,9 +144,9 @@ export function downloadFile(path: string, filename: string): void {
   a.remove();
 }
 
-/** POST-based binary download helper: sends JSON payload and triggers browser download of the returned blob. */
-export async function downloadPdfBlob(path: string, body: unknown, filename: string): Promise<void> {
+export async function requestPdf(path: string, body: unknown, signal?: AbortSignal): Promise<Blob> {
   const res = await fetch(apiUrl(path, API_BASE), {
+    ...(signal ? { signal } : {}),
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -165,7 +165,12 @@ export async function downloadPdfBlob(path: string, body: unknown, filename: str
     }
     throw new ApiError(code, message, res.status);
   }
-  const blob = await res.blob();
+  return res.blob();
+}
+
+/** POST-based binary download helper: sends JSON payload and triggers browser download of the returned blob. */
+export async function downloadPdfBlob(path: string, body: unknown, filename: string): Promise<void> {
+  const blob = await requestPdf(path, body);
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

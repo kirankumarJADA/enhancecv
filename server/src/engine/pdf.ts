@@ -401,12 +401,14 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
             doc.font(style.bodyFont).text(sanitizePdfText(catItems.join(', ')), { width: contentWidth });
             doc.moveDown(tightLevel > 0 ? 0.08 : 0.12);
           }
-          if (soft.length > 0 && !resume.skills.categories!.some((c) => c.category.toLowerCase().includes('soft'))) {
+          const grouped = new Set(resume.skills.categories!.flatMap(c => c.items.map(v => v.toLowerCase())));
+          const otherSoft = soft.filter(item => !grouped.has(item.toLowerCase()));
+          if (otherSoft.length > 0) {
             doc.font(style.headingFont).fontSize(bodySize).fillColor(COLOR_INK).text('Soft Skills: ', {
               width: contentWidth,
               continued: true,
             });
-            doc.font(style.bodyFont).text(sanitizePdfText(soft.join(', ')), { width: contentWidth });
+            doc.font(style.bodyFont).text(sanitizePdfText(otherSoft.join(', ')), { width: contentWidth });
             doc.moveDown(tightLevel > 0 ? 0.08 : 0.12);
           }
         } else {
@@ -476,7 +478,10 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
         renderedSections.add('certifications');
         heading('Certifications');
         for (const c of resume.certifications) {
-          bullet([cleanStrayPipes(c.name), cleanStrayPipes(c.issuer), cleanStrayPipes(c.year)].filter(Boolean).join(' — '));
+          const name = cleanStrayPipes(c.name);
+          const extra = [c.issuer, c.year].map(cleanStrayPipes)
+            .filter(value => value && !name.toLowerCase().includes(value.toLowerCase()));
+          bullet([name, ...extra].filter(Boolean).join(' — '));
         }
         doc.moveDown(tightLevel > 0 ? 0.10 : 0.2);
         break;

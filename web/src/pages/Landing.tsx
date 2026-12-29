@@ -157,7 +157,7 @@ export default function Landing() {
                 Use {templates[selected]} <ArrowRight size={18} />
               </Link>
             </div>
-            <Example styleIndex={selected} />
+            <Example key={selected} styleIndex={selected} />
           </div>
         </section>
         <section className="wrap block-space" id="truth">
