@@ -1,14 +1,23 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import Landing from './pages/Landing';
-import PublicBuilder from './pages/PublicBuilder';
-import Jobs from './pages/Jobs';
-import Applications from './pages/Applications';
-import Interview from './pages/Interview';
-import LinkedIn from './pages/LinkedIn';
-import PrepareApplication from './pages/PrepareApplication';
+const PublicBuilder = lazy(() => import('./pages/PublicBuilder'));
+const Jobs = lazy(() => import('./pages/Jobs'));
+const Applications = lazy(() => import('./pages/Applications'));
+const Interview = lazy(() => import('./pages/Interview'));
+const LinkedIn = lazy(() => import('./pages/LinkedIn'));
+const PrepareApplication = lazy(() => import('./pages/PrepareApplication'));
 
 export default function App() {
+  const { pathname, hash } = useLocation();
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    else if (navigation !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname, hash, navigation]);
+
   return (
+    <Suspense fallback={<p role="status" className="p-12 text-center text-ink-600">Loading workspace…</p>}>
     <Routes>
       {/* Primary Public, Login-Free CV & ATS Workflows */}
       <Route path="/" element={<Landing />} />
@@ -49,5 +58,6 @@ export default function App() {
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

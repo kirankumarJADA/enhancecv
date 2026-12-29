@@ -351,7 +351,7 @@ export default function PublicBuilder() {
   const [ats, setAts] = useState<ATSAnalysis | null>(null);
   const [truth, setTruth] = useState<TruthReport | null>(null);
   const [changeLog, setChangeLog] = useState<ChangeLogEntry[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('classic');
+  const [selectedTemplate, setSelectedTemplate] = useState<string>(() => TEMPLATES.find(t => t.id === searchParams.get('template'))?.id ?? 'classic');
   const [selectedMarginDensity, setSelectedMarginDensity] = useState<'compact' | 'normal' | 'spacious'>('normal');
   const [selectedPageSize, setSelectedPageSize] = useState<PageSize>('A4');
   const [previewScale, setPreviewScale] = useState<number>(1);
@@ -1976,24 +1976,24 @@ export default function PublicBuilder() {
       <main className="flex-1 pb-16">
         {/* Banner Section (Only shown when not ready) */}
         {step !== 'ready' && (
-          <section className="bg-white border-b border-slate-200 py-10 px-4 sm:px-6">
+          <section className="bg-[#e9f8f1] border-b border-brand-100 py-10 px-4 sm:px-6">
             <div className="mx-auto max-w-4xl text-center">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
                 <span className="h-2 w-2 rounded-full bg-brand-500" />
-                100% In-Memory • Zero Database • No Sign-up Required
+                No sign-up required
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
-                Curevo AI Resume Builder
+                {mode === 'ats' ? 'Check your ATS score' : mode === 'create' ? 'Build your CV' : 'Improve your CV'}
               </h1>
               <p className="mt-2 text-base text-slate-600 max-w-xl mx-auto">
-                Powered by our AI Engine with strict Truth Guard™ verification. Choose an option below to begin.
+                Start from scratch, improve an existing CV, or check how well it matches a job.
               </p>
 
               {/* Mode Toggle Tabs */}
-              <div className="mt-6 inline-flex flex-wrap justify-center rounded-xl bg-slate-100 p-1.5 border border-slate-200 shadow-inner gap-1">
+              <div className="mt-6 inline-flex flex-col sm:flex-row justify-center rounded-xl bg-white/70 p-1.5 border border-slate-200 shadow-inner gap-1">
                 <button
                   type="button"
-                  onClick={() => { setMode('ats'); setErrorMessage(null); }}
+                  aria-pressed={mode === 'ats'} onClick={() => { setMode('ats'); setErrorMessage(null); }}
                   className={`inline-flex items-center gap-2 rounded-lg px-4 sm:px-5 py-2.5 text-sm font-bold transition duration-150 ${
                     mode === 'ats'
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -2007,7 +2007,7 @@ export default function PublicBuilder() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('improve'); setErrorMessage(null); }}
+                  aria-pressed={mode === 'improve'} onClick={() => { setMode('improve'); setErrorMessage(null); }}
                   className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition duration-150 ${
                     mode === 'improve'
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -2021,7 +2021,7 @@ export default function PublicBuilder() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('create'); setErrorMessage(null); }}
+                  aria-pressed={mode === 'create'} onClick={() => { setMode('create'); setErrorMessage(null); }}
                   className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition duration-150 ${
                     mode === 'create'
                       ? 'bg-white text-slate-900 shadow-sm'

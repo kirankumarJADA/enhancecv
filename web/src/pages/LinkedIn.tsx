@@ -204,7 +204,7 @@ export default function LinkedIn() {
   return (
     <div className="min-h-screen bg-ink-50/40 text-ink-900 flex flex-col font-sans selection:bg-brand-100 selection:text-brand-900">
       {/* Header */}
-      <Navbar ctaText="Prepare App" ctaLink="/prepare-application" />
+      <Navbar ctaText="Prepare application" ctaLink="/prepare-application" />
 
       {/* Toast Notification */}
       {toastMessage && (
@@ -217,17 +217,11 @@ export default function LinkedIn() {
       {/* Main Container */}
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 flex-1">
         {/* Banner */}
-        <div className="mb-6 rounded-2xl bg-gradient-to-r from-blue-900 to-indigo-900 p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="mb-6 rounded-2xl career-banner p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
-              <span className="text-xs font-semibold tracking-wide uppercase text-blue-200">
-                Truth Guard™ Recruiter Algorithm Optimization
-              </span>
-            </div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">LinkedIn Profile Optimization Workspace</h1>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">LinkedIn optimizer</h1>
             <p className="mt-1 text-sm text-blue-100">
-              Transform your headline, About narrative, and recruiter keyword relevance with zero signup or account creation.
+              Refine your headline and About section using keywords from your target role.
             </p>
           </div>
 

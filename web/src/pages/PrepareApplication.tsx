@@ -217,20 +217,14 @@ export default function PrepareApplication() {
       )}
 
       {/* Header */}
-      <Navbar ctaText="Build Resume" ctaLink="/builder" />
+      <Navbar ctaText="Build my CV" ctaLink="/builder?mode=create" />
 
       {/* Main Flow Container */}
       <main className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 space-y-6">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-brand-50 text-brand-700 text-2xs font-bold px-2.5 py-0.5 uppercase tracking-wide border border-brand-200">
-              5-Step Guided Orchestrator
-            </span>
-            <span className="text-xs text-ink-500 font-medium">100% Free &amp; Anonymous</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-900">Prepare My Application</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900">Prepare an application</h1>
           <p className="text-xs sm:text-sm text-ink-600">
-            Orchestrate your application end-to-end: Target Job &rarr; ATS Fit Analysis &rarr; Tailored Cover Letter &rarr; Company Intelligence &rarr; Interview Simulation.
+            Choose a job, check your CV, draft a cover letter, research the company, and practice for the interview.
           </p>
         </div>
 

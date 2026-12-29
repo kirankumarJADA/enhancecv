@@ -101,7 +101,7 @@ export default function Interview() {
   return (
     <div className="min-h-screen bg-ink-50/40 text-ink-900 flex flex-col font-sans selection:bg-brand-100 selection:text-brand-900">
       {/* Top Header */}
-      <Navbar ctaText="Prepare App" ctaLink="/prepare-application" />
+      <Navbar ctaText="Prepare application" ctaLink="/prepare-application" />
 
       {/* Global Toast Notification */}
       {toastMessage && (
@@ -114,19 +114,13 @@ export default function Interview() {
       {/* Main Workspace */}
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 flex-1">
         {/* Banner with Active Resume Context */}
-        <div className="mb-6 rounded-2xl bg-gradient-to-r from-ink-900 to-ink-800 p-6 text-white shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="mb-6 rounded-2xl career-banner p-6 text-white shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-2 w-2 rounded-full bg-brand-400 animate-pulse" />
-              <span className="text-xs font-semibold tracking-wide uppercase text-brand-300">
-                Truth Guard™ Grounded Coaching
-              </span>
-            </div>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">AI Interview Preparation & Mock Coach</h1>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">Interview coach</h1>
             <p className="mt-1 text-sm text-ink-300">
               {activeResume ? (
                 <>
-                  Grounding answers in:{' '}
+                  Practicing with{' '}
                   <strong className="text-white">
                     {activeResume.personal.fullName || 'Active Resume'} ({activeResume.experience.length} roles,{' '}
                     {activeResume.skills.technical.length} skills)

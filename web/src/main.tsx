@@ -1,3 +1,4 @@
+import '@fontsource-variable/manrope';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { AuthProvider } from './state/AuthContext';
 import { ToastProvider } from './state/ToastContext';
 import { initGlobalErrorMonitoring } from './lib/monitoring';
 import './index.css';
+import './career.css';
 
 initGlobalErrorMonitoring();
 

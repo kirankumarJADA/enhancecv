@@ -11,9 +11,9 @@ export default {
           300: '#57DFB0',
           400: '#33CF99',
           500: '#29BD8C',
-          600: '#29BD8C',
-          700: '#20A77A',
-          800: '#178560',
+          600: '#087859',
+          700: '#07634B',
+          800: '#06513E',
           900: '#126448',
           950: '#093A29',
         },
@@ -45,7 +45,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          'Plus Jakarta Sans',
+          'Manrope Variable',
           'Inter',
           'ui-sans-serif',
           'system-ui',
