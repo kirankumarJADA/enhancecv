@@ -3,15 +3,13 @@ import type { ReactNode } from 'react';
 export function Logo({ className = '', light = false }: { className?: string; light?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <img
-        src="/curevo-symbol.png"
-        alt="Curevo AI symbol"
-        className="h-8 w-8 object-contain shrink-0"
-        aria-hidden="true"
-      />
-      <span className="text-lg font-semibold tracking-tight inline-flex items-center">
+      <svg width="30" height="32" viewBox="0 0 30 32" aria-hidden="true" fill={light ? 'white' : '#254de4'}>
+        <path d="M1 1h19l8 8v21H1z"/>
+        <path d="M19 1v9h9M7 17l5 5 10-11" stroke={light ? '#254de4' : 'white'} strokeWidth="3" fill="none"/>
+      </svg>
+      <span className="text-xl font-extrabold tracking-tight inline-flex items-center">
         <span className={light ? 'text-white' : 'text-[#17212B]'}>Curevo</span>
-        <span className="text-[#10B981] ml-1">AI</span>
+        <span className="text-[#365dff] ml-1">AI</span>
       </span>
     </span>
   );

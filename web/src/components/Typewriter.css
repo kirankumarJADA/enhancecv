@@ -1,0 +1,49 @@
+.typewriter {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carriage {
+    animation: carry 5s steps(9) infinite;
+  }
+  .typed-line {
+    stroke-dasharray: 205;
+    animation: write-line 5s steps(18) infinite;
+  }
+  .type-key {
+    animation: key-down 6.2s infinite;
+  }
+}
+@keyframes carry {
+  0%,
+  100% {
+    transform: translateX(11px);
+  }
+  75%,
+  88% {
+    transform: translateX(-11px);
+  }
+}
+@keyframes write-line {
+  0%,
+  100% {
+    stroke-dashoffset: 205;
+  }
+  75%,
+  88% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes key-down {
+  0%,
+  4%,
+  100% {
+    transform: none;
+  }
+  2% {
+    transform: translateY(3px);
+    fill: #ffbc41;
+  }
+}

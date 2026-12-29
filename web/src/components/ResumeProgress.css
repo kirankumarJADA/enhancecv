@@ -4,104 +4,78 @@
   padding: 36px clamp(16px, 5vw, 40px) 22px;
   background: white;
   border: 1px solid #dae8e3;
-  border-radius: 24px;
-  box-shadow: 0 15px 44px -25px #16493535;
-  color: #14362e;
+  border-radius: 12px;
+  box-shadow: none;
+  color: #364360;
   text-align: center;
   scroll-margin: 90px 0 24px;
 }
-.cv-art {
-  width: 164px;
-  height: 156px;
-  margin: 0 auto 22px;
+.cv-progress .typewriter {
+  width: 190px;
+  margin-bottom: 22px;
+}
+.cv-progress h2 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+.cv-progress p {
+  max-width: 35ch;
+  margin: 7px auto 0;
+  font-size: 15px;
+  color: #364360;
+  line-height: 1.6;
+}
+.cv-progress ol {
+  display: flex;
+  margin: 28px 0;
+  justify-content: center;
+}
+.cv-progress li {
+  flex: 1;
   position: relative;
+  font-weight: 700;
+  font-size: 13px;
+  color: #364360;
+}
+.cv-progress li span {
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 9px;
   display: grid;
   place-items: center;
-  background: #edf9f3;
+  background: #edf1ff;
   border-radius: 50%;
-}
-.cv-art::before,.cv-paper {
-  content: '';
-  position: absolute;
-  width: 93px;
-  height: 119px;
-  border-radius: 10px;
-  background: #98d9bd;
-  transform: rotate(-11deg);
-}
-.cv-paper {
-  background: white;
-  border: 1px solid #c4dfd4;
-  box-shadow: 0 7px 14px #10593c18;
-  transform: rotate(5deg);
-  padding: 13px 11px;
-}
-.cv-avatar {
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: #68cfac;
-  position: relative;
-  margin-bottom: 12px;
-}
-.cv-avatar::after {
-  content:'';
-  position:absolute;
-  left:25px;
-  top:4px;
-  width:40px;
-  height:5px;
-  border-radius:4px;
-  background:#18594c;
-  box-shadow:0 8px #c4dfd4;
-}
-.cv-writing i {
-  display:block;
-  background:#cfe5db;
-  height:4px;
-  margin-bottom:6px;
-  border-radius:3px;
-  transform-origin:left;
-  animation: cv-write 3.2s ease-in-out infinite;
-}
-.cv-writing i:nth-child(4){margin-top:10px}
-.cv-beam {
-  position:absolute;
-  left:-8px;
-  right:-8px;
-  top:35%;
-  height:2px;
-  background:#10a77a;
-  box-shadow:0 -4px 10px #14cb8d99;
-  animation: cv-scan 3.2s ease-in-out infinite;
-}
-.cv-sparks,.cv-tick { position:absolute; animation: cv-drift 3s ease-in-out infinite }
-.cv-sparks { right:1px; top:8px; color:#7152bc }
-.cv-tick {
-  bottom:12px; right:18px; border-radius:50%; background:#087859;
-  color:white; border:3px solid white; padding:7px; animation-delay:-1.5s;
-}
-.cv-progress h2 { font-size:26px; font-weight:800; letter-spacing:-.045em }
-.cv-progress p { max-width:35ch; margin:7px auto 0; font-size:15px; color:#49635c; line-height:1.6 }
-.cv-progress ol { display:flex; margin:28px 0; justify-content:center }
-.cv-progress li { flex:1; position:relative; font-weight:700; font-size:13px; color:#627470 }
-.cv-progress li span {
-  width:28px; height:28px; margin:0 auto 9px; display:grid; place-items:center;
-  background:#eff4f2; border-radius:50%;
 }
 .cv-progress li:not(:last-child)::after {
-  content:''; position:absolute; left:calc(50% + 22px); width:calc(100% - 44px);
-  height:2px; top:13px; background:#e3ece9;
+  content: '';
+  position: absolute;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 2px;
+  top: 13px;
+  background: #e3ece9;
 }
-.cv-progress li[data-done=true]::after {background:#72c7aa}
-.cv-progress li[data-done=true] span {background:#d9f6eb; color:#087859}
-.cv-progress li[aria-current] {color:#07634b}
-.cv-progress li[aria-current] span {background:#087859; color:white; box-shadow:0 0 0 5px #def7ec}
-.cv-progress footer { display:flex; justify-content:space-between; border-top:1px solid #e3ece9; padding-top:17px; font-size:12px; color:#516b63 }
-@keyframes cv-drift {50% {transform:translateY(-5px)}}
-@keyframes cv-write {0%,100% {transform:scaleX(.72)} 35%,70% {background:#53b699; transform:scaleX(1)}}
-@keyframes cv-scan {0%,100% {top:12%;opacity:0} 15%,76% {opacity:1} 85% {top:89%;opacity:0}}
-@media(prefers-reduced-motion:reduce) {
-  .cv-art * {animation:none!important}
-  .cv-beam {display:none}
+.cv-progress li[data-done='true']::after {
+  background: #90a4ff;
+}
+.cv-progress li[data-done='true'] span {
+  background: #edf1ff;
+  color: #254de4;
+}
+.cv-progress li[aria-current] {
+  color: #1c399e;
+}
+.cv-progress li[aria-current] span {
+  background: #254de4;
+  color: white;
+  box-shadow: 0 0 0 5px #edf1ff;
+}
+.cv-progress footer {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #e3ece9;
+  padding-top: 17px;
+  font-size: 12px;
+  color: #364360;
 }

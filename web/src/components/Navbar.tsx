@@ -13,8 +13,8 @@ interface NavbarProps {
 
 export default function Navbar({
   onOpenPrivacy,
-  ctaText = 'Get started',
-  ctaLink = '/builder',
+  ctaText = 'Improve my CV',
+  ctaLink = '/builder?mode=improve',
 }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const [privacy, setPrivacy] = useState(false);
@@ -73,10 +73,10 @@ export default function Navbar({
               aria-expanded={open}
               onClick={() => setOpen(!open)}
             >
-              <span className="hidden md:flex gap-1 items-center">
+              <span className="hidden lg:flex gap-1 items-center">
                 {activeTool?.name || 'All tools'} <ChevronDown size={16} />
               </span>
-              <span className="md:hidden">{open ? <X /> : <Menu />}</span>
+              <span className="lg:hidden">{open ? <X /> : <Menu />}</span>
             </button>
             {open && (
               <div className="tool-menu">
@@ -92,10 +92,10 @@ export default function Navbar({
                     {name}
                   </Link>
                 ))}
-                <div className="md:hidden">{privacyButton}</div>
+                <div className="lg:hidden">{privacyButton}</div>
               </div>
             )}
-            <div className="hidden md:flex items-center gap-8">
+            <div className="hidden lg:flex items-center gap-8">
               <Link
                 to="/jobs"
                 aria-current={

@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import Typewriter from '../components/Typewriter';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
-  CircleCheck,
   ScanLine,
-  Sparkles,
   Plus,
+  ZoomIn,
+  X,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { Logo } from '../components/ui';
@@ -25,18 +25,11 @@ const templates = [
 
 function Example({ styleIndex }: { styleIndex: number }) {
   return (
-    <div
-      className="example"
-      aria-label="Illustrative CV and example ATS score"
-      role="img"
-    >
+    <div className="example" data-ui="">
       <div className="sheet" data-template={styleIndex}>
         <h3>Olivia Bennett</h3>
         <strong>Product Designer</strong>
-        <p>
-          London, UK &nbsp; • &nbsp; LinkedIn &nbsp; • &nbsp;
-          Portfolio
-        </p>
+        <p>London, UK &nbsp; • &nbsp; LinkedIn &nbsp; • &nbsp; Portfolio</p>
         <h4>Profile</h4>
         Product designer with 5 years of experience creating accessible digital
         experiences for fast-growing teams.
@@ -57,32 +50,12 @@ function Example({ styleIndex }: { styleIndex: number }) {
         <b>BA Graphic Design</b>
         <small>2015 – 2019</small>
       </div>
-      <div className="score float">
-        <div>92</div>
-        <span>
-          ATS score<small>Excellent</small>
-        </span>
-      </div>
-      <div className="match float">
-        <CircleCheck fill="#087a58" color="white" /> Keywords matched
-      </div>
-      <svg
-        className="flourish"
-        viewBox="0 0 100 94"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M6 7Q1 56 36 57C68 58 59 22 40 37S51 83 93 73L76 64M93 73L80 88" />
-      </svg>
-      <Sparkles className="stars" size={46} strokeWidth={1.5} />
     </div>
   );
 }
 
 export default function Landing() {
+  const preview = useRef<HTMLDialogElement>(null);
   const [privacy, setPrivacy] = useState(false);
   const [selected, select] = useState(0);
   return (
@@ -92,17 +65,14 @@ export default function Landing() {
         <section className="intro" id="preview">
           <div className="wrap">
             <div>
-              <div className="eyeline">
-                <Sparkles size={17} /> AI-powered CV builder
-              </div>
               <h1>
-                Build a CV that
+                Your career,
                 <br />
-                <em>stands out.</em>
+                <em>well written.</em>
               </h1>
               <p>
-                Create a professional CV, check your ATS score, and tailor your
-                experience to the job you want.
+                Turn your experience into a polished CV with AI. Tailor it to a
+                job, check your ATS score, and download a PDF.
               </p>
               <div className="actions">
                 <Link className="action" to="/builder?mode=create">
@@ -113,21 +83,21 @@ export default function Landing() {
                 </Link>
               </div>
               <div className="assurances">
-                <Check /> Free to use <Check /> No sign-up required
+                Free to use · No sign-up required
               </div>
             </div>
-            <Example styleIndex={0} />
+            <Typewriter />
           </div>
         </section>
         <section className="wrap block-space" id="how">
-          <h2>Your career toolkit</h2>
+          <h2>Tools for your job search</h2>
           <div className="tool-list">
             {careerTools.map(({ name, detail, path, icon: Icon }) => (
               <Link key={name} to={path}>
                 <ArrowUpRight className="float-right" size={19} />
                 <Icon size={29} strokeWidth={1.7} />
                 <h3>{name}</h3>
-                {detail}
+                <p>{detail}</p>
               </Link>
             ))}
           </div>
@@ -157,7 +127,27 @@ export default function Landing() {
                 Use {templates[selected]} <ArrowRight size={18} />
               </Link>
             </div>
-            <Example key={selected} styleIndex={selected} />
+            <div className="template-sample">
+              <Example key={selected} styleIndex={selected} />
+              <button
+                className="open-sample"
+                onClick={() => preview.current?.showModal()}
+              >
+                <ZoomIn size={18} /> Enlarge sample
+              </button>
+            </div>
+            <dialog
+              className="sample-dialog"
+              ref={preview}
+              aria-label={templates[selected] + ' sample CV'}
+            >
+              <form method="dialog">
+                <button>
+                  <X size={18} /> Close preview
+                </button>
+              </form>
+              <Example styleIndex={selected} />
+            </dialog>
           </div>
         </section>
         <section className="wrap block-space" id="truth">
@@ -169,7 +159,7 @@ export default function Landing() {
             ],
             [
               'What does the ATS score mean?',
-              'It estimates how easily an applicant tracking system can read your CV and how well it fits the role. Employers use different criteria, so the score cannot predict a hiring decision.',
+              'Curevo checks your CV for readability, structure and measurable results. Job match is scored separately. Employers use different criteria, so the score cannot predict a hiring decision.',
             ],
             [
               'Can I try it without my own CV?',
