@@ -1,3 +1,4 @@
+import { improvementError } from '../lib/improvementError';
 import { useState, useRef, useEffect, FormEvent, DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, downloadPdfBlob } from '../api';
@@ -317,7 +318,7 @@ export default function PublicBuilder() {
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [processingStage, setProcessingStage] = useState<number>(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [errorDetails, setErrorDetails] = useState<{ code?: string; fallbackResume?: ResumeData; fallbackAts?: ATSAnalysis } | null>(null);
+  const [errorDetails, setErrorDetails] = useState<{ code?: string; fallbackResume: ResumeData; fallbackAts: ATSAnalysis } | null>(null);
 
   // Mobile Navigation Drawer and Privacy State
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -725,18 +726,7 @@ export default function PublicBuilder() {
       setShowTailorModal(false);
       setActiveTab('match');
     } catch (err: unknown) {
-      const apiErr = err as { code?: string; message?: string; status?: number };
-      let msg = apiErr.message || 'AI tailoring encountered an issue. Please try again.';
-      if (apiErr.code === 'AI_NOT_CONFIGURED' || apiErr.status === 503) {
-        msg = 'The AI Engine is not configured on the backend server. Manual editing remains active.';
-      } else if (apiErr.code === 'AI_TIMEOUT' || apiErr.status === 504) {
-        msg = 'The AI Engine service timed out while tailoring your resume. Please try again with a shorter job summary.';
-      } else if (apiErr.code === 'AI_MALFORMED' || apiErr.status === 502) {
-        msg = 'The AI service encountered an issue formatting the tailored response. You can try again or continue with manual editing.';
-      } else if (apiErr.code === 'CONCURRENCY_LIMIT' || apiErr.status === 429) {
-        msg = 'The AI service is currently busy. Please wait a moment and try again.';
-      }
-      setTailorError(msg);
+      setTailorError(improvementError(err) + ' You can still edit your CV manually.');
     } finally {
       clearInterval(timer);
       setIsTailoring(false);
@@ -1246,7 +1236,61 @@ export default function PublicBuilder() {
   // ---------------------------------------------------------------------------
   // Option 1: File Upload & Automatic AI Improvement Flow
   // ---------------------------------------------------------------------------
+  const improveParsed = async (parsedResume: ResumeData, parsedAts: ATSAnalysis) => {
+    setStep('processing');
+    setErrorMessage(null);
+    setErrorDetails(null);
+    setProcessingStage(2);
+    setStatusMessage('Restructuring achievements with our AI Engine (Google XYZ format)...');
+
+    try {
+      const improveRes = await api.post<{
+        resume: ResumeData;
+        targetRole?: string;
+        changeLog: ChangeLogEntry[];
+        truth: TruthReport;
+        atsAfter: ATSAnalysis;
+        matchAfter: MatchAnalysis;
+        agent: { usedAi: boolean; provider: string; model: string };
+      }>('/public/improve', {
+        resume: parsedResume,
+        targetRole: targetRole.trim() || undefined,
+        jobText: jobText.trim() || undefined,
+      });
+
+      setProcessingStage(3);
+      setStatusMessage('Auditing claims with Truth Guard and recomputing ATS compatibility...');
+
+      setResume(normalizeResume(improveRes.resume));
+      setAts(improveRes.atsAfter);
+      setTruth(improveRes.truth);
+      setChangeLog(improveRes.changeLog || []);
+      if (improveRes.matchAfter) {
+        setMatch(improveRes.matchAfter);
+      }
+      if (jobText.trim()) {
+        setActiveJobText(jobText.trim());
+      }
+      if (improveRes.targetRole || targetRole.trim()) {
+        setActiveTargetRole(improveRes.targetRole || targetRole.trim());
+      }
+      setStep('ready');
+    } catch (err: unknown) {
+      // AI failure fallback: Allow user to view parsed resume
+      const apiErr = err as { code?: string; message?: string; status?: number };
+      const userMsg = improvementError(err);
+      setErrorDetails({
+        code: apiErr.code,
+        fallbackResume: parsedResume,
+        fallbackAts: parsedAts,
+      });
+      setErrorMessage(userMsg);
+      setStep('idle');
+    }
+  };
+
   const handleFileSelect = async (file: File) => {
+    setErrorDetails(null);
     if (!file) return;
 
     // Boundary check on optional job description
@@ -1331,64 +1375,7 @@ export default function PublicBuilder() {
       const parsedResume = parseRes.resume;
       const parsedAts = parseRes.ats;
 
-      // 2. Automatically rebuild with AI Engine
-      setProcessingStage(2);
-      setStatusMessage('Restructuring achievements with our AI Engine (Google XYZ format)...');
-
-      try {
-        const improveRes = await api.post<{
-          resume: ResumeData;
-          targetRole?: string;
-          changeLog: ChangeLogEntry[];
-          truth: TruthReport;
-          atsAfter: ATSAnalysis;
-          matchAfter: MatchAnalysis;
-          agent: { usedAi: boolean; provider: string; model: string };
-        }>('/public/improve', {
-          resume: parsedResume,
-          targetRole: targetRole.trim() || undefined,
-          jobText: jobText.trim() || undefined,
-        });
-
-        setProcessingStage(3);
-        setStatusMessage('Auditing claims with Truth Guard and recomputing ATS compatibility...');
-
-        setResume(normalizeResume(improveRes.resume));
-        setAts(improveRes.atsAfter);
-        setTruth(improveRes.truth);
-        setChangeLog(improveRes.changeLog || []);
-        if (improveRes.matchAfter) {
-          setMatch(improveRes.matchAfter);
-        }
-        if (jobText.trim()) {
-          setActiveJobText(jobText.trim());
-        }
-        if (improveRes.targetRole || targetRole.trim()) {
-          setActiveTargetRole(improveRes.targetRole || targetRole.trim());
-        }
-        setStep('ready');
-      } catch (err: unknown) {
-        // AI failure fallback: Allow user to view parsed resume
-        const apiErr = err as { code?: string; message?: string; status?: number };
-        let userMsg = apiErr.message || 'AI resume rebuild failed.';
-        if (apiErr.code === 'AI_NOT_CONFIGURED' || apiErr.status === 503) {
-          userMsg = 'The AI Engine is not configured on the backend server. You can still preview your parsed CV, view ATS scores, and download your PDF.';
-        } else if (apiErr.code === 'AI_TIMEOUT' || apiErr.status === 504) {
-          userMsg = 'The AI Engine service timed out while rebuilding your resume. Please try again.';
-        } else if (apiErr.code === 'AI_MALFORMED' || apiErr.status === 502) {
-          userMsg = 'The AI service encountered an issue formatting the response. You can still preview your parsed CV, view ATS scores, and download your PDF.';
-        } else if (apiErr.code === 'CONCURRENCY_LIMIT' || apiErr.status === 429) {
-          userMsg = 'The AI service is currently busy. Please wait a moment and try again.';
-        }
-
-        setErrorDetails({
-          code: apiErr.code,
-          fallbackResume: parsedResume,
-          fallbackAts: parsedAts,
-        });
-        setErrorMessage(userMsg);
-        setStep('idle');
-      }
+      await improveParsed(parsedResume, parsedAts);
     } catch (parseErr: unknown) {
       const apiErr = parseErr as { message?: string };
       setErrorMessage(apiErr.message || 'Failed to parse resume document. Please verify the file is text-based and uncorrupted.');
@@ -1401,7 +1388,8 @@ export default function PublicBuilder() {
     if (errorDetails?.fallbackResume && errorDetails?.fallbackAts) {
       setResume(normalizeResume(errorDetails.fallbackResume));
       setAts(errorDetails.fallbackAts);
-      setTruth({ passedAll: true, checks: [], autoFixed: [] });
+      setTruth(null);
+      setActiveTab('ats');
       setChangeLog([]);
       setErrorMessage(null);
       setErrorDetails(null);
@@ -2047,18 +2035,27 @@ export default function PublicBuilder() {
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                 </svg>
                 <div className="flex-1">
-                  <p className="font-bold text-sm">Action Notice</p>
+                  <p className="font-bold text-sm">{errorDetails ? 'CV extracted. No AI changes applied.' : 'Action Notice'}</p>
                   <p className="mt-1 text-sm text-red-700">{errorMessage}</p>
                   {errorDetails?.fallbackResume && (
-                    <div className="mt-3">
-                      <button
-                        type="button"
-                        onClick={handleProceedWithParsed}
-                        className="btn-primary text-xs bg-red-700 hover:bg-red-800"
-                      >
-                        Proceed with Parsed CV as-is (Preview & PDF)
-                      </button>
-                    </div>
+                    <>
+                      <p className="mt-2 text-sm text-ink-700">Review your CV and ATS score or download a PDF without uploading again.</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={handleProceedWithParsed}
+                          className="btn-primary"
+                        >
+                          Open my CV
+                        </button>
+                        {errorDetails.code !== 'AI_NOT_CONFIGURED' && (
+                          <button type="button" className="btn-secondary"
+                            onClick={() => void improveParsed(errorDetails.fallbackResume, errorDetails.fallbackAts)}>
+                            Retry AI editing
+                          </button>
+                        )}
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
