@@ -176,3 +176,23 @@ describe('PDF Subtitle Positioning & Margin Integrity Regression Suite', () => {
     expect(dateItem.transform[4] + dateItem.width).toBeLessThanOrEqual(margin + contentWidth + 1.0);
   });
 });
+
+// A rule sits below the heading baseline. The following baseline must leave
+// room for the full body font, even when the exporter tightens a long CV.
+it.each(['compact', 'normal', 'spacious'] as const)('keeps summary text below its divider (%s)', async marginDensity => {
+  const buf = await streamToBuffer(renderResumePdf(TEST_RESUME_LONG_SUBTITLES, { marginDensity }));
+  const pdfjs = await import(pathToFileURL(require.resolve('pdfjs-dist/legacy/build/pdf.mjs')).href);
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+  try {
+    const page = await doc.getPage(1);
+    const { items } = await page.getTextContent();
+    const lines = items.filter((x: any) => x.str?.trim());
+    const index = lines.findIndex((x: any) => x.str.startsWith('Architect of national'));
+    expect(index).toBeGreaterThan(0);
+    const heading = lines[index - 1];
+    const first = lines[index];
+    expect(heading.transform[5] - first.transform[5]).toBeGreaterThan(first.height + 3);
+  } finally {
+    await doc.destroy();
+  }
+});

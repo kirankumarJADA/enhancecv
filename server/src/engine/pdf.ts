@@ -194,7 +194,11 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
       width: contentWidth,
       characterSpacing: style.capsHeadings ? 1.2 : 0.2,
     });
-    ensureSpace(textHeight + 8 + minFollower);
+    // PDFKit strokes do not advance the text cursor. Reserve the same
+    // clearance during pagination and drawing, including single-page fits.
+    const ruleOffset = 0.5;
+    const belowRule = tightLevel > 0 ? 4 : 5;
+    ensureSpace(textHeight + ruleOffset + belowRule + minFollower);
 
     const y = doc.y;
     doc.fillColor(style.accentColor).text(
@@ -204,12 +208,12 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
       { characterSpacing: style.capsHeadings ? 1.2 : 0.2, width: contentWidth }
     );
     doc
-      .moveTo(margin, doc.y + 3)
-      .lineTo(margin + contentWidth, doc.y + 3)
+      .moveTo(margin, doc.y + ruleOffset)
+      .lineTo(margin + contentWidth, doc.y + ruleOffset)
       .lineWidth(0.75)
       .strokeColor(style.ruleColor)
       .stroke();
-    doc.moveDown(tightLevel > 0 ? 0.2 : 0.35);
+    doc.y += ruleOffset + belowRule;
   };
 
   const bodyText = (text: string, textOpts: PDFKit.Mixins.TextOptions = {}) => {
@@ -249,7 +253,8 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
   };
 
   const twoColRow = (left: string, leftBold: boolean, right: string) => {
-    const leftWidth = contentWidth * 0.72;
+    const gutter = right ? 10 : 0;
+    const leftWidth = right ? contentWidth * 0.72 - gutter : contentWidth;
     const rightWidth = contentWidth * 0.28;
     const leftFont = leftBold ? style.headingFont : style.bodyFont;
     const leftSize = bodySize + 0.5;
@@ -272,7 +277,7 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
     const afterLeft = doc.y;
 
     doc.font(style.bodyFont).fontSize(rightSize).fillColor(COLOR_MUTED);
-    doc.text(cleanRight, margin + leftWidth, y, { width: rightWidth, align: 'right' });
+    if (cleanRight) doc.text(cleanRight, margin + leftWidth + gutter, y, { width: rightWidth, align: 'right' });
     doc.y = Math.max(afterLeft, doc.y, y + rowHeight);
     doc.x = margin;
   };
@@ -323,7 +328,7 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
         sanitizePdfText(line),
         margin,
         doc.y,
-        { width: contentWidth, lineBreak: false }
+        { width: contentWidth, lineGap: 1 }
       );
       doc.moveDown(0.1);
     }

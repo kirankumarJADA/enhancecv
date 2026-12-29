@@ -1,3 +1,4 @@
+import ResumeProgress from '../components/ResumeProgress';
 import { improvementError } from '../lib/improvementError';
 import { useState, useRef, useEffect, FormEvent, DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -1241,7 +1242,7 @@ export default function PublicBuilder() {
     setErrorMessage(null);
     setErrorDetails(null);
     setProcessingStage(2);
-    setStatusMessage('Restructuring achievements with our AI Engine (Google XYZ format)...');
+    setStatusMessage('Polishing your CV');
 
     try {
       const improveRes = await api.post<{
@@ -1259,7 +1260,7 @@ export default function PublicBuilder() {
       });
 
       setProcessingStage(3);
-      setStatusMessage('Auditing claims with Truth Guard and recomputing ATS compatibility...');
+      setStatusMessage('Preparing your preview');
 
       setResume(normalizeResume(improveRes.resume));
       setAts(improveRes.atsAfter);
@@ -1319,12 +1320,12 @@ export default function PublicBuilder() {
     setErrorDetails(null);
     setStep('processing');
     setProcessingStage(1);
-    setStatusMessage('Uploading and extracting structured facts from your resume...');
+    setStatusMessage('Reading your CV');
 
     if (mode === 'ats') {
       try {
         const formData = createUploadFormData(file);
-        setStatusMessage('Analyzing resume formatting, structure, and 9 ATS dimensions...');
+        setStatusMessage('Checking your CV');
         const parseRes = await api.upload<{
           resume: ResumeData;
           ats: ATSAnalysis;
@@ -1434,7 +1435,7 @@ export default function PublicBuilder() {
     setErrorMessage(null);
     setStep('processing');
     setProcessingStage(2);
-    setStatusMessage('Generating professional resume with our AI Engine...');
+    setStatusMessage('Building your CV');
 
     const payloadDetails = {
       personal: {
@@ -1981,7 +1982,7 @@ export default function PublicBuilder() {
               <div className="mt-6 inline-flex flex-col sm:flex-row justify-center rounded-xl bg-white/70 p-1.5 border border-slate-200 shadow-inner gap-1">
                 <button
                   type="button"
-                  aria-pressed={mode === 'ats'} onClick={() => { setMode('ats'); setErrorMessage(null); }}
+                  disabled={step === 'processing'} aria-pressed={mode === 'ats'} onClick={() => { setMode('ats'); setErrorMessage(null); }}
                   className={`inline-flex items-center gap-2 rounded-lg px-4 sm:px-5 py-2.5 text-sm font-bold transition duration-150 ${
                     mode === 'ats'
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -1995,7 +1996,7 @@ export default function PublicBuilder() {
                 </button>
                 <button
                   type="button"
-                  aria-pressed={mode === 'improve'} onClick={() => { setMode('improve'); setErrorMessage(null); }}
+                  disabled={step === 'processing'} aria-pressed={mode === 'improve'} onClick={() => { setMode('improve'); setErrorMessage(null); }}
                   className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition duration-150 ${
                     mode === 'improve'
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -2009,7 +2010,7 @@ export default function PublicBuilder() {
                 </button>
                 <button
                   type="button"
-                  aria-pressed={mode === 'create'} onClick={() => { setMode('create'); setErrorMessage(null); }}
+                  disabled={step === 'processing'} aria-pressed={mode === 'create'} onClick={() => { setMode('create'); setErrorMessage(null); }}
                   className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold transition duration-150 ${
                     mode === 'create'
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -2062,45 +2063,8 @@ export default function PublicBuilder() {
             </div>
           )}
 
-          {/* Processing State with Multi-Stage Progress Animation */}
           {step === 'processing' && (
-            <div className="card p-12 text-center max-w-md mx-auto my-12 shadow-lg border-slate-200">
-              <Spinner className="mx-auto h-12 w-12 text-brand-600 mb-4" />
-              <h3 className="text-xl font-bold text-slate-900">Processing Your Resume</h3>
-              <p className="mt-2 text-sm text-slate-600">{statusMessage}</p>
-
-              {/* Progress Milestones */}
-              <div className="mt-6 space-y-2 text-left text-xs text-slate-500 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <div className={`flex items-center gap-2 ${processingStage >= 1 ? 'text-emerald-700 font-semibold' : 'text-slate-400'}`}>
-                  {processingStage > 1 ? (
-                    <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 text-emerald-600" aria-hidden="true"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-slate-400 mx-1" aria-hidden="true" />
-                  )}
-                  <span>1. Ingesting and extracting structured facts</span>
-                </div>
-                <div className={`flex items-center gap-2 ${processingStage >= 2 ? 'text-brand-700 font-semibold' : 'text-slate-400'}`}>
-                  {processingStage > 2 ? (
-                    <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 text-emerald-600" aria-hidden="true"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-slate-400 mx-1" aria-hidden="true" />
-                  )}
-                  <span>2. AI Engine accomplishment rewriting</span>
-                </div>
-                <div className={`flex items-center gap-2 ${processingStage >= 3 ? 'text-brand-700 font-semibold' : 'text-slate-400'}`}>
-                  {processingStage >= 3 ? (
-                    <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 text-emerald-600" aria-hidden="true"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-slate-400 mx-1" aria-hidden="true" />
-                  )}
-                  <span>3. Truth Guard™ factual grounding verification</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-slate-400 mx-1" aria-hidden="true" />
-                  <span>4. Deterministic ATS scoring &amp; PDF formatting</span>
-                </div>
-              </div>
-            </div>
+            <ResumeProgress mode={mode} stage={processingStage} title={statusMessage} />
           )}
 
           {/* Dedicated ATS Checking Workflow View */}
