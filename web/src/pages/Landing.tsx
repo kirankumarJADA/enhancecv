@@ -1,8 +1,10 @@
-import Typewriter from '../components/Typewriter';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowLeft,
+  Check,
+  Sparkles,
   ArrowUpRight,
   ScanLine,
   Plus,
@@ -54,7 +56,88 @@ function Example({ styleIndex }: { styleIndex: number }) {
   );
 }
 
+function RewriteDemo() {
+  const [edited, setEdited] = useState(true);
+  return (
+    <div
+      className="rewrite-demo"
+      data-ui=""
+      role="group"
+      aria-label="Sample CV rewrite"
+    >
+      <div className="rewrite-switch">
+        <button aria-pressed={!edited} onClick={() => setEdited(false)}>
+          Original
+        </button>
+        <button aria-pressed={edited} onClick={() => setEdited(true)}>
+          <Sparkles size={16} /> AI edit
+        </button>
+      </div>
+      <div className="rewrite-page">
+        <div className="rewrite-name">
+          <span aria-hidden="true">OB</span>
+          <div>
+            <strong>Olivia Bennett</strong>Product Designer
+          </div>
+        </div>
+        <h3>Experience</h3>
+        <div className="rewrite-job">
+          <b>Forma Studio</b>
+          <span>2023 – Present</span>
+        </div>
+        <div aria-live="polite">
+          <p key={String(edited)}>
+            {edited ? (
+              <>
+                Redesigned onboarding for web and mobile,{' '}
+                <mark>increasing activation by 32%.</mark>
+              </>
+            ) : (
+              <>
+                I worked on redesigning onboarding on web and mobile and
+                activation went up by 32%.
+              </>
+            )}
+          </p>
+        </div>
+        <p>Built a design system for six product teams.</p>
+      </div>
+      <div className="rewrite-note">
+        <Sparkles size={20} />
+        <div>
+          <b>{edited ? 'AI suggestion applied' : 'Writing suggestion'}</b>
+          <span>
+            {edited
+              ? 'The new line leads with the action and keeps the original result.'
+              : 'Start with “Redesigned” and connect the work to its result.'}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
 export default function Landing() {
+  const gallery = useRef<HTMLDivElement>(null);
+  function stepGallery(direction: number) {
+    const list = gallery.current;
+    if (!list) return;
+    const step =
+      list.children[1].getBoundingClientRect().left -
+      list.children[0].getBoundingClientRect().left;
+    const last = list.scrollWidth - list.clientWidth;
+    const left =
+      direction === 1 && list.scrollLeft >= last - 1
+        ? 0
+        : direction === -1 && list.scrollLeft <= 1
+          ? last
+          : list.scrollLeft + direction * step;
+    list.scrollTo({
+      left,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }
   const preview = useRef<HTMLDialogElement>(null);
   const [privacy, setPrivacy] = useState(false);
   const [selected, select] = useState(0);
@@ -66,13 +149,13 @@ export default function Landing() {
           <div className="wrap">
             <div>
               <h1>
-                Your career,
+                A better CV,
                 <br />
-                <em>well written.</em>
+                <em>line by line.</em>
               </h1>
               <p>
-                Turn your experience into a polished CV with AI. Tailor it to a
-                job, check your ATS score, and download a PDF.
+                Write a CV with AI, tailor it to a job, and check your ATS score
+                before you download your PDF.
               </p>
               <div className="actions">
                 <Link className="action" to="/builder?mode=create">
@@ -83,11 +166,75 @@ export default function Landing() {
                 </Link>
               </div>
               <div className="assurances">
-                Free to use · No sign-up required
+                <span>
+                  <Check size={16} />
+                  Free to use
+                </span>
+                <span>
+                  <Check size={16} />
+                  No sign-up required
+                </span>
               </div>
             </div>
-            <Typewriter />
+            <RewriteDemo />
           </div>
+        </section>
+        <section className="templates wrap block-space" id="templates">
+          <div className="gallery-heading">
+            <h2>Choose your template</h2>
+            <div>
+              <button
+                aria-label="Previous template"
+                onClick={() => stepGallery(-1)}
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <button aria-label="Next template" onClick={() => stepGallery(1)}>
+                <ArrowRight size={20} />
+              </button>
+            </div>
+          </div>
+          <div className="template-gallery" ref={gallery}>
+            {templates.map((name, i) => (
+              <article key={name}>
+                <div className="template-thumbnail">
+                  <div aria-hidden="true">
+                    <Example styleIndex={i} />
+                  </div>
+                  <button
+                    className="open-sample"
+                    aria-label={'Enlarge ' + name + ' sample'}
+                    onClick={() => {
+                      select(i);
+                      preview.current?.showModal();
+                    }}
+                  >
+                    <ZoomIn size={19} />
+                  </button>
+                </div>
+                <Link
+                  to={'/builder?mode=create&template=' + name.toLowerCase()}
+                >
+                  <strong>{name}</strong>
+                  <span>
+                    Use template <ArrowRight size={16} />
+                  </span>
+                </Link>
+              </article>
+            ))}
+          </div>
+          <dialog
+            className="sample-dialog"
+            ref={preview}
+            aria-label={templates[selected] + ' sample CV'}
+          >
+            <form method="dialog">
+              <button>
+                <X size={18} /> Close preview
+              </button>
+            </form>
+            <Example styleIndex={selected} />
+          </dialog>
         </section>
         <section className="wrap block-space" id="how">
           <h2>Tools for your job search</h2>
@@ -100,54 +247,6 @@ export default function Landing() {
                 <p>{detail}</p>
               </Link>
             ))}
-          </div>
-        </section>
-        <section className="templates" id="templates">
-          <div className="wrap block-space template-layout">
-            <div>
-              <h2>Choose a CV template</h2>
-              <div className="flex flex-wrap gap-3 my-6">
-                {templates.map((name, i) => (
-                  <button
-                    key={name}
-                    aria-pressed={selected === i}
-                    onClick={() => select(i)}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-              <Link
-                className="action"
-                to={
-                  '/builder?mode=create&template=' +
-                  templates[selected].toLowerCase()
-                }
-              >
-                Use {templates[selected]} <ArrowRight size={18} />
-              </Link>
-            </div>
-            <div className="template-sample">
-              <Example key={selected} styleIndex={selected} />
-              <button
-                className="open-sample"
-                onClick={() => preview.current?.showModal()}
-              >
-                <ZoomIn size={18} /> Enlarge sample
-              </button>
-            </div>
-            <dialog
-              className="sample-dialog"
-              ref={preview}
-              aria-label={templates[selected] + ' sample CV'}
-            >
-              <form method="dialog">
-                <button>
-                  <X size={18} /> Close preview
-                </button>
-              </form>
-              <Example styleIndex={selected} />
-            </dialog>
           </div>
         </section>
         <section className="wrap block-space" id="truth">

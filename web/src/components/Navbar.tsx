@@ -52,7 +52,11 @@ export default function Navbar({
   );
   return (
     <>
-      <header className="site-head">
+      <header
+        className={
+          location.pathname === '/' ? 'site-head landing-nav' : 'site-head'
+        }
+      >
         <div className="wrap flex items-center justify-between">
           <Link to="/">
             <Logo />
@@ -92,10 +96,20 @@ export default function Navbar({
                     {name}
                   </Link>
                 ))}
-                <div className="lg:hidden">{privacyButton}</div>
+                <div className="lg:hidden">
+                  {location.pathname === '/' && (
+                    <a href="#templates" onClick={() => setOpen(false)}>
+                      CV templates
+                    </a>
+                  )}
+                  {privacyButton}
+                </div>
               </div>
             )}
             <div className="hidden lg:flex items-center gap-8">
+              {location.pathname === '/' && (
+                <a href="#templates">CV templates</a>
+              )}
               <Link
                 to="/jobs"
                 aria-current={
