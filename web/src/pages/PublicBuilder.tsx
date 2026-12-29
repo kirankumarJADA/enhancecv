@@ -1,3 +1,4 @@
+import { findStatement } from '../lib/findStatement';
 import { DraftPanel, PdfProof, WritingHint } from '../components/Studio';
 import { Undo2, Redo2, FilePenLine, ScanLine, WandSparkles, CloudUpload } from 'lucide-react';
 import ResumeProgress from '../components/ResumeProgress';
@@ -483,6 +484,7 @@ export default function PublicBuilder() {
     stack.future = [];
     stack.current = normalizeResume(draft);
     setResume(stack.current);
+    setAts(null);
   };
 
   const restoreEdit = (direction: 'past' | 'future') => {
@@ -493,6 +495,7 @@ export default function PublicBuilder() {
     stack[direction === 'past' ? 'future' : 'past'].push(stack.current);
     stack.current = next;
     setResume(next);
+    setAts(null);
   };
 
   // Re-check ATS Audit in real-time without resetting state
@@ -503,7 +506,7 @@ export default function PublicBuilder() {
     setErrorMessage(null);
     try {
       const res = await api.post<{ ats: ATSAnalysis }>('/public/audit', { resume: target });
-      if (res.ats) {
+      if (res.ats && history.current.current === target) {
         setAts(res.ats);
       }
     } catch (err) {
@@ -3201,7 +3204,13 @@ export default function PublicBuilder() {
                     </button>
                   </div>
                   {ats.audit ? (
-                  <AdvancedAtsAuditView audit={ats.audit} legacyAts={ats} />
+                  <AdvancedAtsAuditView audit={ats.audit} legacyAts={ats} resume={resume} busy={isAuditing}
+                    onRevise={(original, replacement) => {
+                      if (!findStatement(resume, original)) return;
+                      handleResumeChange(draft => findStatement(draft, original)?.(replacement));
+                      const updated = history.current.current;
+                      if (updated) void handleRecheckAts(updated);
+                    }} />
                 ) : (
                   <div className="grid gap-6 md:grid-cols-2">
                     <div className="card p-6 bg-white border-slate-200 space-y-4">

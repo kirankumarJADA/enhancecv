@@ -1,8 +1,8 @@
+import {EvidenceReview, type ReviewProps} from './EvidenceReview';
 import React, { useState } from 'react';
 import type { AdvancedAtsAudit, ATSAnalysis, AuditDimensionKey, AuditFinding } from '../types';
 
-interface AdvancedAtsAuditViewProps {
-  audit: AdvancedAtsAudit;
+interface AdvancedAtsAuditViewProps extends ReviewProps {
   legacyAts?: ATSAnalysis;
 }
 
@@ -18,7 +18,7 @@ const DIMENSION_ICONS: Record<AuditDimensionKey, string> = {
   inclusivity: '🤝',
 };
 
-export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audit, legacyAts }) => {
+export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audit, legacyAts, ...review }) => {
   const [selectedDimension, setSelectedDimension] = useState<AuditDimensionKey | 'all'>('all');
   const [severityFilter, setSeverityFilter] = useState<'all' | 'critical' | 'warning' | 'info' | 'positive'>('all');
   const [showLegacyChecklist, setShowLegacyChecklist] = useState<boolean>(false);
@@ -36,19 +36,19 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
 
   const ratingBadges: Record<AdvancedAtsAudit['rating'], { label: string; className: string }> = {
     exceptional: {
-      label: 'Exceptional — Top Tier Readiness',
+      label: 'Strong CV structure',
       className: 'bg-emerald-50 text-emerald-800 border-emerald-200 ring-1 ring-emerald-300',
     },
     competitive: {
-      label: 'Competitive Candidate Profile',
+      label: 'Good foundation',
       className: 'bg-teal-50 text-teal-800 border-teal-200 ring-1 ring-teal-300',
     },
     moderate: {
-      label: 'Moderate — Optimization Recommended',
+      label: 'Some improvements suggested',
       className: 'bg-amber-50 text-amber-800 border-amber-200 ring-1 ring-amber-300',
     },
     needs_work: {
-      label: 'Needs Optimization Before Applying',
+      label: 'Review recommended',
       className: 'bg-rose-50 text-rose-800 border-rose-200 ring-1 ring-rose-300',
     },
   };
@@ -103,7 +103,7 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-xl font-bold text-slate-900">Advanced ATS Audit</h3>
+                <h3 className="text-xl font-bold text-slate-900">CV readiness</h3>
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${currentBadge.className}`}>
                   {currentBadge.label}
                 </span>
@@ -120,7 +120,7 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
                 {audit.stats.quantifiedPercentage}%
               </span>
               <span className="block text-[10px] text-slate-400 mt-0.5">
-                {audit.stats.quantifiedBullets}/{audit.stats.totalBullets} bullets
+                {audit.stats.quantifiedBullets}/{audit.stats.totalBullets} statements
               </span>
             </div>
 
@@ -145,10 +145,12 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
               <span className="text-base font-bold text-slate-800">
                 ~{audit.stats.readingTimeSeconds}s
               </span>
-              <span className="block text-[10px] text-slate-400 mt-0.5">recruiter scan</span>
+              <span className="block text-[10px] text-slate-400 mt-0.5">achievement text</span>
             </div>
           </div>
         </div>
+
+        <EvidenceReview audit={audit} {...review}/>
 
         {/* 2. Priority Quick Wins Banner (if any high-impact issues) */}
         {audit.quickWins.length > 0 && (
@@ -158,10 +160,10 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
                 ⚡
               </span>
               <h4 className="text-sm font-bold text-amber-950 uppercase tracking-wide">
-                High-Leverage Quick Wins ({audit.quickWins.length})
+                Suggested improvements ({audit.quickWins.length})
               </h4>
               <span className="text-xs text-amber-800/80 font-normal">
-                Resolving these items will deliver the fastest score gain.
+                Review these suggestions before editing.
               </span>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2">
@@ -461,7 +463,7 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
           >
             <span className="flex items-center gap-2">
               <span>📋</span>
-              <span>Legacy 22-Rule ATS Checklist &amp; Category Scores ({legacyAts.overallScore}/100)</span>
+              <span>Additional checks · separate scoring method</span>
             </span>
             <span className="text-slate-400 text-sm">{showLegacyChecklist ? '▲ Hide' : '▼ View Details'}</span>
           </button>

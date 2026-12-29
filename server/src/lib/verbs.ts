@@ -16,6 +16,7 @@ export const POWER_VERB_CATEGORIES: Record<string, string[]> = {
   ],
   achievement: [
     'Achieved',
+    'Completed',
     'Delivered',
     'Exceeded',
     'Surpassed',
@@ -47,6 +48,8 @@ export const POWER_VERB_CATEGORIES: Record<string, string[]> = {
     'Founded',
     'Introduced',
     'Implemented',
+    'Applied',
+    'Provisioned',
   ],
   optimization: [
     'Streamlined',

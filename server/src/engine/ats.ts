@@ -19,9 +19,9 @@ import {
   Severity,
 } from '../types';
 import { ALL_POWER_VERBS, WEAK_OPENERS } from '../lib/verbs';
-import { containsMetric, wordCount, GENERIC_SUMMARY_MARKERS } from '../lib/text';
+import { wordCount, GENERIC_SUMMARY_MARKERS } from '../lib/text';
 import { findSkillsInText } from '../lib/skills';
-import { runAdvancedAtsAudit, AuditContext } from './audit';
+import { runAdvancedAtsAudit, AuditContext, collectEvidence, hasImpactMetric } from './audit';
 
 export { runAdvancedAtsAudit, AuditContext };
 
@@ -44,6 +44,7 @@ interface AnalysisContext {
   resume: ResumeData;
   allText: string;
   bullets: string[];
+  statements: string[];
   visibleSections: Set<SectionKey>;
 }
 
@@ -59,13 +60,6 @@ function sectionLabel(key: SectionKey | string): string {
     achievements: 'Achievements',
   };
   return labels[key] || 'custom section';
-}
-
-function collectBullets(resume: ResumeData): string[] {
-  const bullets: string[] = [];
-  for (const e of (resume.experience || [])) bullets.push(...(e.bullets || []).filter((b) => b && b.trim()));
-  for (const p of (resume.projects || [])) bullets.push(...(p.bullets || []).filter((b) => b && b.trim()));
-  return bullets;
 }
 
 function resumeText(resume: ResumeData): string {
@@ -306,13 +300,13 @@ const CHECKS: CheckDef[] = [
     id: 'cnt-quantified',
     category: 'content',
     weight: 25,
-    run: ({ bullets }) => {
-      if (bullets.length === 0) return { passed: true, message: 'No bullets to check.' };
-      const ratio = bullets.filter(containsMetric).length / bullets.length;
-      if (ratio >= 0.4) return { passed: true, message: `${Math.round(ratio * 100)}% of bullets contain measurable outcomes.` };
+    run: ({ statements }) => {
+      if (!statements.length) return { passed: false, message: 'No achievement statements to check.' };
+      const ratio = statements.filter(hasImpactMetric).length / statements.length;
+      if (ratio >= 0.35) return { passed: true, message: `${Math.round(ratio * 100)}% of statements include measurable results or scale.` };
       return {
         passed: false,
-        message: `Only ${Math.round(ratio * 100)}% of bullets contain measurable outcomes.`,
+        message: `Only ${Math.round(ratio * 100)}% of statements include measurable results or scale.`,
         recommendation: 'Quantify real results you can defend (users served, % faster, incidents reduced). Never invent numbers — add ones you can evidence.',
       };
     },
@@ -513,8 +507,10 @@ export function analyseATS(resume: ResumeData, auditContext?: AuditContext): ATS
     )
   );
   let bullets: string[] = [];
+  let statements: string[] = [];
   try {
-    bullets = collectBullets(resume);
+    bullets = collectEvidence(resume).map(item => item.text);
+    statements = collectEvidence(resume, true).map(item => item.text);
   } catch {
     bullets = [];
   }
@@ -524,7 +520,7 @@ export function analyseATS(resume: ResumeData, auditContext?: AuditContext): ATS
   } catch {
     allText = '';
   }
-  const ctx: AnalysisContext = { resume, allText, bullets, visibleSections };
+  const ctx: AnalysisContext = { resume, allText, bullets, statements, visibleSections };
 
   const checks: AtsCheck[] = CHECKS.map((def) => {
     try {
@@ -620,7 +616,7 @@ export function analyseATS(resume: ResumeData, auditContext?: AuditContext): ATS
     recommendations: issues.map((i) => i.recommendation).slice(0, 6),
     metrics: {
       bulletCount: bullets.length,
-      quantifiedBulletRatio: bullets.length ? bullets.filter(containsMetric).length / bullets.length : 0,
+      quantifiedBulletRatio: statements.length ? statements.filter(hasImpactMetric).length / statements.length : 0,
       actionVerbStartRatio: bullets.length ? bullets.filter(startsWithVerb).length / bullets.length : 0,
       averageBulletWords: bullets.length ? Math.round(bullets.reduce((s, b) => s + wordCount(b), 0) / bullets.length) : 0,
       technicalSkillCount: (resume.skills?.technical || []).filter((s) => typeof s === 'string' && s.trim()).length,

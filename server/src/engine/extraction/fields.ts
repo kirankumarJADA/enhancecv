@@ -557,7 +557,8 @@ export function parseExperience(sections: SectionSpan[], warnings: string[]): Ra
     collectingPost = true;
   };
 
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
     const text = line.text.trim();
     if (!text) continue;
     if (line.isListItem || isBulletLine(text)) {
@@ -587,9 +588,14 @@ export function parseExperience(sections: SectionSpan[], warnings: string[]): Ra
       Boolean(lastBullet) &&
       text.length < 200 &&
       !findDateRange(text) &&
-      (/^[a-z]/.test(text) || /[,:]$/.test(lastBullet));
+      (/^[a-z]/.test(text) || /[,:]$/.test(lastBullet) ||
+        (/\([^)]*$/.test(lastBullet) && /^(?:19|20)\d{2}\)[.,;]?$/.test(text)));
     if (continuesPreviousBullet) {
-      lastEntry.bullets[lastEntry.bullets.length - 1] = cleanStrayPipes(`${lastBullet} ${text}`.replace(/\s+/g, ' '));
+      // cleanStrayPipes removes trailing hyphens. Check the raw PDF line
+      // before deciding whether to join a split word or add a space.
+      const previous = lines[index - 1];
+      const splitWord = line.pageNumber != null && /[a-z][-\u00ad]$/.test(previous?.text.trim() || '') && /^[a-z]/.test(text);
+      lastEntry.bullets[lastEntry.bullets.length - 1] = cleanStrayPipes(lastBullet + (splitWord ? '' : ' ') + text);
       continue;
     }
     if (collectingPost) {

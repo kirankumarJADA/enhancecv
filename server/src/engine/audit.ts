@@ -233,9 +233,20 @@ const KNOWN_LOWERCASE_WORDS = new Set([
 // Helpers
 // ---------------------------------------------------------------------------
 
-function getAllBulletsWithMeta(resume: ResumeData): Array<{ text: string; location: string; id: string }> {
+// Calendar ranges, release numbers and runtime names are not measures of impact.
+export function hasImpactMetric(text: string): boolean {
+  const clean = text
+    .replace(/\b(?:0?[1-9]|1[0-2])[/-](?:19|20)\d{2}\b/g, ' ')
+    .replace(/\b(?:19|20)\d{2}\s*(?:to|[-–—/])\s*(?:(?:19|20)\d{2}|0?[1-9]|1[0-2])\b/gi, ' ')
+    .replace(/\b(?:java|python|react|node(?:\.js)?|v(?:ersion)?)\s*\d+(?:\.\d+)*\+?/gi, ' ');
+  return containsMetric(clean) || /\b\d[\d,]*(?:\.\d+)?\s*(?:documents?|dashboards?|services?|deployments?|accounts?|patients?|reports?|stores?|sites?|minutes?|files?|students?|devices?|orders?)\b/i.test(clean);
+}
+
+export function collectEvidence(resume: ResumeData, includeDescriptions = false): Array<{ text: string; location: string; id: string }> {
   const items: Array<{ text: string; location: string; id: string }> = [];
-  (resume.experience || []).forEach((e, eIdx) => {
+  const hidden = new Set<string>(resume.hiddenSections || []);
+  const normalized = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').replace(/[.!;\s]+$/, '').trim();
+  if (!hidden.has('experience')) (resume.experience || []).forEach((e, eIdx) => {
     (e.bullets || []).forEach((b, bIdx) => {
       const clean = (b || '').trim();
       if (clean) {
@@ -247,7 +258,14 @@ function getAllBulletsWithMeta(resume: ResumeData): Array<{ text: string; locati
       }
     });
   });
-  (resume.projects || []).forEach((p, pIdx) => {
+  if (!hidden.has('projects')) (resume.projects || []).forEach((p, pIdx) => {
+    // A project narrative is one statement, even when it includes several metrics.
+    // Avoid scoring it twice if the importer also emitted it as a bullet.
+    const description = p.description?.trim();
+    if (includeDescriptions && description && !(p.bullets || []).some(b => normalized(b || '') === normalized(description))) {
+      items.push({ text: description, id: 'desc_' + (p.id || pIdx),
+        location: 'Project description · ' + (p.name || 'Project ' + (pIdx + 1)) });
+    }
     (p.bullets || []).forEach((b, bIdx) => {
       const clean = (b || '').trim();
       if (clean) {
@@ -259,7 +277,11 @@ function getAllBulletsWithMeta(resume: ResumeData): Array<{ text: string; locati
       }
     });
   });
+  if (!hidden.has('achievements')) (resume.achievements || []).forEach((text, i) => {
+    if (text?.trim()) items.push({text: text.trim(), id: 'achievement_' + i, location: 'Achievement ' + (i + 1)});
+  });
   (resume.customSections || []).forEach((c, cIdx) => {
+    if (hidden.has(c.id) || /\b(interests?|hobbies|references?|languages?|skills|pastimes)\b/i.test(c.title)) return;
     (c.bullets || []).forEach((b, bIdx) => {
       const clean = (b || '').trim();
       if (clean) {
@@ -423,9 +445,8 @@ function auditParsingReadiness(resume: ResumeData, ctx?: AuditContext): Dimensio
 // ---------------------------------------------------------------------------
 // Dimension 2: Quantified Impact
 // ---------------------------------------------------------------------------
-function auditQuantifiedImpact(resume: ResumeData): DimensionAuditResult {
+function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): DimensionAuditResult {
   const findings: AuditFinding[] = [];
-  const bullets = getAllBulletsWithMeta(resume);
   const total = bullets.length;
 
   if (total === 0) {
@@ -441,8 +462,8 @@ function auditQuantifiedImpact(resume: ResumeData): DimensionAuditResult {
           id: 'quant-none',
           dimension: 'quantification',
           severity: 'warning',
-          title: 'No Work Experience Bullets',
-          message: 'Resume contains no bullet points in experience or project sections.',
+          title: 'No achievement statements',
+          message: 'No role bullets, project descriptions or achievements were found.',
           recommendation: 'Add achievement-oriented bullets highlighting real outcomes you delivered.',
         },
       ],
@@ -450,7 +471,7 @@ function auditQuantifiedImpact(resume: ResumeData): DimensionAuditResult {
     };
   }
 
-  const quantified = bullets.filter((b) => containsMetric(b.text));
+  const quantified = bullets.filter((b) => hasImpactMetric(b.text));
   const ratio = quantified.length / total;
 
   // Graduated scoring for realistic candidate evaluation
@@ -468,7 +489,7 @@ function auditQuantifiedImpact(resume: ResumeData): DimensionAuditResult {
       dimension: 'quantification',
       severity: 'positive',
       title: 'Strong Measurable Impact Track Record',
-      message: `${Math.round(ratio * 100)}% of bullets (${quantified.length}/${total}) contain verifiable numbers, percentages, scale, or metrics.`,
+      message: `${Math.round(ratio * 100)}% of statements (${quantified.length}/${total}) include numbers indicating scale or outcomes.`,
     });
   } else {
     findings.push({
@@ -476,33 +497,33 @@ function auditQuantifiedImpact(resume: ResumeData): DimensionAuditResult {
       dimension: 'quantification',
       severity: ratio < 0.2 ? 'critical' : 'warning',
       title: 'Opportunities to Quantify Results',
-      message: `Only ${Math.round(ratio * 100)}% of bullets (${quantified.length}/${total}) feature quantified metrics. Competitive candidates average 35–50%.`,
+      message: `Only ${Math.round(ratio * 100)}% of statements (${quantified.length}/${total}) include measurable results or scale.`,
       recommendation: 'Use the Google XYZ Formula: "Accomplished [X], as measured by [Y], by doing [Z]". Never invent numbers — add genuine volumes, team sizes, latencies, or time savings you can evidence.',
     });
   }
 
-  // Provide concrete examples of quantified bullets
-  quantified.slice(0, 3).forEach((b, i) => {
+  // Surface matching text so the candidate can verify the assessment.
+  quantified.slice(0, 8).forEach((b, i) => {
     findings.push({
       id: `quant-sample-${i}`,
       dimension: 'quantification',
       severity: 'positive',
-      title: 'Well-Quantified Achievement',
-      message: 'Demonstrates tangible impact with measurable outcome.',
+      title: 'Measurable detail found',
+      message: 'Check that the figure accurately reflects your work.',
       evidence: b.text,
       location: b.location,
     });
   });
 
-  // Provide up to 2 specific unquantified bullets with actionable suggestions
-  const unquantified = bullets.filter((b) => !containsMetric(b.text));
+  // Offer prompts instead of generating unsubstantiated numbers.
+  const unquantified = bullets.filter((b) => !hasImpactMetric(b.text));
   unquantified.slice(0, 2).forEach((b, i) => {
     findings.push({
       id: `quant-opp-${i}`,
       dimension: 'quantification',
       severity: 'info',
-      title: 'Bullet Metrics Opportunity',
-      message: 'This bullet describes an activity without indicating volume, performance gain, or outcome.',
+      title: 'Add context if available',
+      message: 'No measure of scale was detected here. A specific qualitative result can also be useful.',
       evidence: b.text,
       location: b.location,
       suggestion: 'Can you specify: How many users/requests? By what percentage did latency/errors drop? How large was the team or budget?',
@@ -515,10 +536,7 @@ function auditQuantifiedImpact(resume: ResumeData): DimensionAuditResult {
     score,
     weight: DIMENSION_WEIGHTS.quantification,
     status: score >= 85 ? 'exceptional' : score >= 70 ? 'good' : score >= 50 ? 'needs_improvement' : 'critical',
-    summary:
-      ratio >= 0.35
-        ? `Exceptional outcome-driven framing with ${Math.round(ratio * 100)}% quantified bullets.`
-        : `Moderate quantification (${Math.round(ratio * 100)}% of bullets). Adding verifiable scale or percentages significantly elevates recruiter interest.`,
+    summary: `${quantified.length} of ${total} statements include measurable results or scale. Project descriptions count alongside achievement bullets.`,
     findings,
     metrics: {
       totalBullets: total,
@@ -533,7 +551,7 @@ function auditQuantifiedImpact(resume: ResumeData): DimensionAuditResult {
 // ---------------------------------------------------------------------------
 function auditRepetitionAndWording(resume: ResumeData): DimensionAuditResult {
   const findings: AuditFinding[] = [];
-  const bullets = getAllBulletsWithMeta(resume);
+  const bullets = collectEvidence(resume);
   let score = 100;
 
   if (bullets.length === 0) {
@@ -675,7 +693,7 @@ function auditRepetitionAndWording(resume: ResumeData): DimensionAuditResult {
 // ---------------------------------------------------------------------------
 function auditSpellingAndGrammar(resume: ResumeData): DimensionAuditResult {
   const findings: AuditFinding[] = [];
-  const bullets = getAllBulletsWithMeta(resume);
+  const bullets = collectEvidence(resume);
   const textBlocks: Array<{ text: string; location: string; id: string }> = [
     ...(resume.summary ? [{ text: resume.summary, location: 'Professional Summary', id: 'summary' }] : []),
     ...bullets,
@@ -826,7 +844,7 @@ function auditSpellingAndGrammar(resume: ResumeData): DimensionAuditResult {
 // ---------------------------------------------------------------------------
 function auditBulletConsistency(resume: ResumeData): DimensionAuditResult {
   const findings: AuditFinding[] = [];
-  const bullets = getAllBulletsWithMeta(resume);
+  const bullets = collectEvidence(resume);
   let score = 100;
 
   if (bullets.length === 0) {
@@ -1139,7 +1157,9 @@ function auditAtsEssentials(resume: ResumeData): DimensionAuditResult {
     if (ed.endDate) dates.push(ed.endDate);
   });
 
-  const parseableDates = dates.filter((d) => /^\d{4}([/-]\d{2})?$|^present$/i.test(d.trim()));
+  const parseableDates = dates.filter(d =>
+    /^(?:\d{4}(?:[/-](?:0?[1-9]|1[0-2]))?|(?:0?[1-9]|1[0-2])[/-]\d{4}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{4}|present|current)$/i.test(d.trim())
+  );
   const dateRatio = dates.length ? parseableDates.length / dates.length : 1;
 
   if (dateRatio >= 0.85) {
@@ -1148,7 +1168,7 @@ function auditAtsEssentials(resume: ResumeData): DimensionAuditResult {
       dimension: 'essentials',
       severity: 'positive',
       title: 'Parseable Date Format Standardization',
-      message: 'Dates adhere to standard MM/YYYY or YYYY formats easily parsed by automated screening systems.',
+      message: 'Dates use recognizable month and year formats.',
     });
   } else {
     score -= 15;
@@ -1307,7 +1327,7 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
 
   // 3. Superlatives without proof
   const UNSUPPORTED_SUPERLATIVES = ['best in company', 'world-renowned', 'top performer in country', 'unmatched', 'flawless'];
-  const bullets = getAllBulletsWithMeta(resume);
+  const bullets = collectEvidence(resume);
   bullets.forEach((b) => {
     UNSUPPORTED_SUPERLATIVES.forEach((term) => {
       if (b.text.toLowerCase().includes(term)) {
@@ -1358,7 +1378,7 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
 // ---------------------------------------------------------------------------
 function auditInclusiveLanguage(resume: ResumeData): DimensionAuditResult {
   const findings: AuditFinding[] = [];
-  const bullets = getAllBulletsWithMeta(resume);
+  const bullets = collectEvidence(resume);
   const fullText = [
     resume.summary || '',
     ...bullets.map((b) => b.text),
@@ -1445,7 +1465,8 @@ function auditInclusiveLanguage(resume: ResumeData): DimensionAuditResult {
 // ---------------------------------------------------------------------------
 export function runAdvancedAtsAudit(resume: ResumeData, ctx?: AuditContext): AdvancedAtsAudit {
   const dimParsing = auditParsingReadiness(resume, ctx);
-  const dimQuant = auditQuantifiedImpact(resume);
+  const evidence = collectEvidence(resume, true);
+  const dimQuant = auditQuantifiedImpact(evidence);
   const dimRep = auditRepetitionAndWording(resume);
   const dimSpell = auditSpellingAndGrammar(resume);
   const dimCons = auditBulletConsistency(resume);
@@ -1499,23 +1520,14 @@ export function runAdvancedAtsAudit(resume: ResumeData, ctx?: AuditContext): Adv
   else if (overallScore >= 55) rating = 'moderate';
   else rating = 'needs_work';
 
-  // Overall qualitative summary
-  let summary: string;
-  if (rating === 'exceptional') {
-    summary = `Exceptional ATS & Recruiter Readiness (${overallScore}/100). The resume demonstrates high parsing fidelity, strong quantified outcomes, and professional consistency.`;
-  } else if (rating === 'competitive') {
-    summary = `Competitive Candidate Profile (${overallScore}/100). Meets core screening criteria across most enterprise ATS systems with a few targeted optimization opportunities.`;
-  } else if (rating === 'moderate') {
-    summary = `Moderate ATS Compatibility (${overallScore}/100). The resume will parse in standard systems, but addressing the highlighted quick wins will significantly improve interview callbacks.`;
-  } else {
-    summary = `Needs Optimization Before Applying (${overallScore}/100). Critical formatting, keyword, or quantification gaps should be resolved to pass automated screening filters.`;
-  }
+  const summary = 'Curevo combines nine weighted checks. This score estimates CV readiness and does not predict an employer’s decision.';
 
-  const bullets = getAllBulletsWithMeta(resume);
-  const quantifiedBullets = bullets.filter((b) => containsMetric(b.text)).length;
+  const bullets = collectEvidence(resume);
+  const quantifiedBullets = evidence.filter((b) => hasImpactMetric(b.text)).length;
   const actionVerbBullets = bullets.filter((b) => startsWithActionVerb(b.text).ok).length;
-  const totalWords = bullets.reduce((sum, b) => sum + wordCount(b.text), 0);
-  const avgWords = bullets.length ? Math.round(totalWords / bullets.length) : 0;
+  const totalWords = evidence.reduce((sum, b) => sum + wordCount(b.text), 0);
+  const bulletWords = bullets.reduce((sum, b) => sum + wordCount(b.text), 0);
+  const avgWords = bullets.length ? Math.round(bulletWords / bullets.length) : 0;
   // Average human reading speed: ~200 words per minute
   const readingTimeSeconds = Math.max(15, Math.round((totalWords / 200) * 60));
 
@@ -1534,8 +1546,8 @@ export function runAdvancedAtsAudit(resume: ResumeData, ctx?: AuditContext): Adv
       infoCount,
       positiveCount,
       quantifiedBullets,
-      totalBullets: bullets.length,
-      quantifiedPercentage: bullets.length ? Math.round((quantifiedBullets / bullets.length) * 100) : 0,
+      totalBullets: evidence.length,
+      quantifiedPercentage: evidence.length ? Math.round((quantifiedBullets / evidence.length) * 100) : 0,
       actionVerbBullets,
       actionVerbPercentage: bullets.length ? Math.round((actionVerbBullets / bullets.length) * 100) : 0,
       avgBulletWordCount: avgWords,
