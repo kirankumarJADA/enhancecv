@@ -4596,7 +4596,7 @@ export default function PublicBuilder() {
           <div className="flex items-center gap-2">
             <Logo className="scale-90 origin-left" />
           </div>
-          <span className="text-center text-xs text-slate-600">Built by Kiran · Drafts saved locally · Uploads processed on our server · AI features use external providers</span>
+          <span className="text-center text-xs text-slate-600">Curevo AI · Free ATS & CV toolkit · Made for job seekers</span>
           <button onClick={() => setPrivacyModalOpen(true)} className="font-semibold hover:underline">Privacy and saved drafts</button>
         </div>
       </footer>
