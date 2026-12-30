@@ -432,7 +432,7 @@
   gap: 10px;
   justify-content: space-between;
 }
-.gallery-heading button {
+.gallery-arrows button {
   display: grid;
   place-items: center;
   border: 1px solid #d7deef;
@@ -441,7 +441,7 @@
   width: 44px;
   height: 44px;
 }
-.gallery-heading button:hover {
+.gallery-arrows button:hover {
   background: #e9eeff;
   color: #254de4;
 }
@@ -534,7 +534,7 @@
     grid-auto-columns: 88%;
     gap: 16px;
   }
-  .gallery-heading button {
+  .gallery-arrows button {
     width: 36px;
     height: 36px;
   }

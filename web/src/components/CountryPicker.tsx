@@ -53,7 +53,9 @@ export default function CountryPicker({ value, onChange }: Props) {
         aria-expanded={open} aria-label={'Country: ' + selected.name}
         onClick={() => { setQuery(''); setActive(0); setOpen(!open); }}>
         <span className="country-flag" aria-hidden="true">{selected.flag}</span>
+        <span className="country-caption">Country</span>
         <span className="country-name">{selected.name}</span>
+        <span className="country-code">{value}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </button>
       {open && (

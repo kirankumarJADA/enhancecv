@@ -11,6 +11,10 @@ import {
   ZoomIn,
   X,
 } from 'lucide-react';
+import CountryPicker from '../components/CountryPicker';
+import { preferredCountry, rememberCountry } from '../lib/draftStorage';
+import { useAuth } from '../state/AuthContext';
+import type { CountryCode } from '../lib/countryOptions';
 import Navbar from '../components/Navbar';
 import { Logo } from '../components/ui';
 import { careerTools } from '../data/careerTools';
@@ -118,6 +122,14 @@ function RewriteDemo() {
   );
 }
 export default function Landing() {
+  const { user } = useAuth();
+  const [choice, setChoice] = useState<{ owner?: string; country: CountryCode }>();
+  const country = choice && choice.owner === user?.id ? choice.country : preferredCountry(user?.id);
+  function chooseCountry(country: CountryCode) {
+    setChoice({ owner: user?.id, country });
+    rememberCountry(country, user?.id);
+  }
+  const picker = <CountryPicker value={country} onChange={chooseCountry} />;
   const gallery = useRef<HTMLDivElement>(null);
   function stepGallery(direction: number) {
     const list = gallery.current;
@@ -144,7 +156,7 @@ export default function Landing() {
   const [selected, select] = useState(0);
   return (
     <>
-      <Navbar />
+      <Navbar countryPicker={picker} />
       <main className="home">
         <section className="intro" id="preview">
           <div className="wrap">
@@ -183,7 +195,8 @@ export default function Landing() {
         <section className="templates wrap block-space" id="templates">
           <div className="gallery-heading">
             <h2>Choose your template</h2>
-            <div>
+            <div className="gallery-country">{picker}</div>
+            <div className="gallery-arrows">
               <button
                 aria-label="Previous template"
                 onClick={() => stepGallery(-1)}

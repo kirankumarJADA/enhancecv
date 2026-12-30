@@ -17,6 +17,8 @@ import { SAMPLE_JD_PRESETS } from '../data/sampleJdPresets';
 import {
   saveDraft,
   loadDraft,
+  preferredCountry,
+  rememberCountry,
   clearDraft,
   hasStoredDraft,
   hasAnonymousDraft,
@@ -370,7 +372,7 @@ export default function PublicBuilder() {
   const selectedPageSize = paperOverride ?? autoPaper;
 
   function restorePaper(draft?: BuilderDraft | null) {
-    setSelectedCountry(draft?.selectedCountry ?? defaultCountry);
+    setSelectedCountry(preferredCountry(userId));
     setPaperOverride(draft?.manualPageSize ? draft.selectedPageSize : undefined);
   }
   const [previewScale, setPreviewScale] = useState<number>(1);
@@ -946,6 +948,7 @@ export default function PublicBuilder() {
     const isSampleParam = searchParams.get('sample') === 'true' || urlMode === 'sample';
 
     if (isSampleParam) {
+      restorePaper();
       setIsHydrated(true);
       return;
     }
@@ -1960,6 +1963,7 @@ export default function PublicBuilder() {
                 onClick={() => {
                   const res = importAnonymousDraftToAccount(user.id);
                   if (res.success && res.draft) {
+                    if (res.draft.selectedCountry) rememberCountry(res.draft.selectedCountry, userId);
                     restorePaper(res.draft);
                     if (res.draft.resume) {
                       clearExtraction();
@@ -2880,7 +2884,10 @@ export default function PublicBuilder() {
                       <option value="A4">Size: A4</option>
                       <option value="LETTER">Size: US Letter</option>
                     </select>
-                    <CountryPicker value={selectedCountry} onChange={setSelectedCountry} />
+                    <CountryPicker value={selectedCountry} onChange={country => {
+                      setSelectedCountry(country);
+                      if (!isSampleCv) rememberCountry(country, userId);
+                    }} />
                   </div>
                   <button
                     type="button"

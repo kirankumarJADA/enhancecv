@@ -9,10 +9,12 @@ interface NavbarProps {
   onOpenPrivacy?: () => void;
   ctaText?: string;
   ctaLink?: string;
+  countryPicker?: React.ReactNode;
 }
 
 export default function Navbar({
   onOpenPrivacy,
+  countryPicker,
   ctaText = 'Improve my CV',
   ctaLink = '/builder?mode=improve',
 }: NavbarProps) {
@@ -133,6 +135,7 @@ export default function Navbar({
             {ctaText}
             <ArrowUpRight size={17} />
           </Link>
+          {countryPicker}
         </div>
       </header>
       <DataPrivacyModal isOpen={privacy} onClose={() => setPrivacy(false)} />

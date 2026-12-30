@@ -46,6 +46,24 @@ export function getDraftStorageKey(ownerId?: string | null): string {
   return ANONYMOUS_DRAFT_KEY;
 }
 
+// Keep the homepage preference separate so choosing a country never creates or edits a CV.
+export function preferredCountry(ownerId?: string | null): CountryCode {
+  try {
+    const key = getDraftStorageKey(ownerId);
+    const preference = window.localStorage.getItem(key + ':country');
+    if (isCountry(preference)) return preference;
+    const previous = JSON.parse(window.localStorage.getItem(key) || 'null')?.selectedCountry;
+    if (isCountry(previous)) return previous;
+  } catch { /* Storage may be disabled or the draft unreadable. */ }
+  return defaultCountry;
+}
+
+export function rememberCountry(country: CountryCode, ownerId?: string | null) {
+  try {
+    window.localStorage.setItem(getDraftStorageKey(ownerId) + ':country', country);
+  } catch { /* Keep the current page usable without storage. */ }
+}
+
 const VALID_SECTIONS: readonly SectionKey[] = [
   'summary',
   'experience',

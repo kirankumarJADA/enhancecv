@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   saveDraft,
   loadDraft,
+  preferredCountry,
+  rememberCountry,
   clearDraft,
   hasStoredDraft,
   isStorageAvailable,
@@ -37,6 +39,26 @@ describe('Curevo AI — Browser Draft Storage Manager', () => {
 
     globalThis.localStorage = mockLocalStorage as unknown as Storage;
     globalThis.window = { localStorage: mockLocalStorage } as unknown as Window & typeof globalThis;
+  });
+
+  it('shares country choices before a CV exists and keeps accounts separate', () => {
+    expect(preferredCountry()).toBe('GB');
+    rememberCountry('IN');
+    expect(preferredCountry()).toBe('IN');
+    expect(hasStoredDraft()).toBe(false);
+    expect(preferredCountry('other')).toBe('GB');
+    rememberCountry('CA', 'other');
+    expect(preferredCountry('other')).toBe('CA');
+    expect(preferredCountry()).toBe('IN');
+  });
+
+  it('reads the previous country without rewriting the saved CV', () => {
+    const original = JSON.stringify({ selectedCountry: 'CA', manualPageSize: true });
+    mockStore[DRAFT_STORAGE_KEY] = original;
+    expect(preferredCountry()).toBe('CA');
+    rememberCountry('FR');
+    expect(preferredCountry()).toBe('FR');
+    expect(mockStore[DRAFT_STORAGE_KEY]).toBe(original);
   });
 
   afterEach(() => {
