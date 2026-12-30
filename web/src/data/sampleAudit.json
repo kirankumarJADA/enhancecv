@@ -1,0 +1,974 @@
+{
+  "overallScore": 88,
+  "formattingScore": 75,
+  "structureScore": 100,
+  "contentScore": 50,
+  "skillsScore": 100,
+  "readabilityScore": 100,
+  "checks": [
+    {
+      "id": "fmt-standard-headings",
+      "category": "formatting",
+      "weight": 25,
+      "passed": true,
+      "message": "Uses standard section headings (Summary, Experience, Projects, Skills, …).",
+      "skipped": false
+    },
+    {
+      "id": "fmt-contact",
+      "category": "formatting",
+      "weight": 25,
+      "passed": true,
+      "message": "Complete contact information (name, email, phone, location).",
+      "skipped": false
+    },
+    {
+      "id": "fmt-dates-consistent",
+      "category": "formatting",
+      "weight": 25,
+      "passed": false,
+      "message": "Some dates use inconsistent formats.",
+      "recommendation": "Use one consistent format everywhere, e.g. MM/YYYY or YYYY, and \"Present\" for current roles.",
+      "skipped": false
+    },
+    {
+      "id": "fmt-length",
+      "category": "formatting",
+      "weight": 25,
+      "passed": true,
+      "message": "Document length is appropriate (~1 page).",
+      "skipped": false
+    },
+    {
+      "id": "str-experience",
+      "category": "structure",
+      "weight": 30,
+      "passed": true,
+      "message": "2 experience entries with company, title and dates.",
+      "skipped": false
+    },
+    {
+      "id": "str-education",
+      "category": "structure",
+      "weight": 20,
+      "passed": true,
+      "message": "Education section present with institution and degree.",
+      "skipped": false
+    },
+    {
+      "id": "str-summary",
+      "category": "structure",
+      "weight": 20,
+      "passed": true,
+      "message": "Professional summary present with useful length.",
+      "skipped": false
+    },
+    {
+      "id": "str-projects-or-extra",
+      "category": "structure",
+      "weight": 15,
+      "passed": true,
+      "message": "Supporting sections present (Projects, Certifications, Achievements, Languages).",
+      "skipped": false
+    },
+    {
+      "id": "str-bullets-per-role",
+      "category": "structure",
+      "weight": 15,
+      "passed": true,
+      "message": "Each role lists multiple achievement bullets.",
+      "skipped": false
+    },
+    {
+      "id": "cnt-bullets-exist",
+      "category": "content",
+      "weight": 15,
+      "passed": true,
+      "message": "10 achievement bullets across roles and projects.",
+      "skipped": false
+    },
+    {
+      "id": "cnt-action-verbs",
+      "category": "content",
+      "weight": 25,
+      "passed": false,
+      "message": "Only 70% of bullets start with a strong action verb.",
+      "recommendation": "Start bullets with power verbs like Developed, Implemented, Led, Optimized instead of \"Worked on\" or \"Responsible for\".",
+      "skipped": false
+    },
+    {
+      "id": "cnt-quantified",
+      "category": "content",
+      "weight": 25,
+      "passed": false,
+      "message": "Only 45% of statements include measurable results or scale.",
+      "recommendation": "Quantify real results you can defend (users served, % faster, incidents reduced). Never invent numbers — add ones you can evidence.",
+      "skipped": false
+    },
+    {
+      "id": "cnt-vague-phrases",
+      "category": "content",
+      "weight": 20,
+      "passed": true,
+      "message": "No weak or vague bullet openers detected.",
+      "skipped": false
+    },
+    {
+      "id": "cnt-repetition",
+      "category": "content",
+      "weight": 15,
+      "passed": true,
+      "message": "No repeated bullets detected.",
+      "skipped": false
+    },
+    {
+      "id": "skl-technical-present",
+      "category": "skills",
+      "weight": 35,
+      "passed": true,
+      "message": "12 technical skills listed.",
+      "skipped": false
+    },
+    {
+      "id": "skl-organised",
+      "category": "skills",
+      "weight": 25,
+      "passed": true,
+      "message": "Technical and soft skills are separated into organised groups.",
+      "skipped": false
+    },
+    {
+      "id": "skl-recognised",
+      "category": "skills",
+      "weight": 25,
+      "passed": true,
+      "message": "24 skills match industry-recognised technology names.",
+      "skipped": false
+    },
+    {
+      "id": "skl-no-fluff-only",
+      "category": "skills",
+      "weight": 15,
+      "passed": true,
+      "message": "Skills section includes concrete technologies, not only generic traits.",
+      "skipped": false
+    },
+    {
+      "id": "rdb-bullet-length",
+      "category": "readability",
+      "weight": 30,
+      "passed": true,
+      "message": "Bullet lengths are consistently readable (10–30 words).",
+      "skipped": false
+    },
+    {
+      "id": "rdb-person-pronouns",
+      "category": "readability",
+      "weight": 20,
+      "passed": true,
+      "message": "Writing avoids first-person pronouns.",
+      "skipped": false
+    },
+    {
+      "id": "rdb-punctuation-consistency",
+      "category": "readability",
+      "weight": 20,
+      "passed": true,
+      "message": "Bullet punctuation is consistent.",
+      "skipped": false
+    },
+    {
+      "id": "rdb-summary-quality",
+      "category": "readability",
+      "weight": 30,
+      "passed": true,
+      "message": "Summary is specific rather than generic.",
+      "skipped": false
+    }
+  ],
+  "working": [
+    "Uses standard section headings (Summary, Experience, Projects, Skills, …).",
+    "Complete contact information (name, email, phone, location).",
+    "Document length is appropriate (~1 page).",
+    "2 experience entries with company, title and dates.",
+    "Education section present with institution and degree.",
+    "Professional summary present with useful length.",
+    "Supporting sections present (Projects, Certifications, Achievements, Languages).",
+    "Each role lists multiple achievement bullets."
+  ],
+  "issues": [
+    {
+      "severity": "critical",
+      "message": "Some dates use inconsistent formats.",
+      "recommendation": "Use one consistent format everywhere, e.g. MM/YYYY or YYYY, and \"Present\" for current roles."
+    },
+    {
+      "severity": "critical",
+      "message": "Only 70% of bullets start with a strong action verb.",
+      "recommendation": "Start bullets with power verbs like Developed, Implemented, Led, Optimized instead of \"Worked on\" or \"Responsible for\"."
+    },
+    {
+      "severity": "critical",
+      "message": "Only 45% of statements include measurable results or scale.",
+      "recommendation": "Quantify real results you can defend (users served, % faster, incidents reduced). Never invent numbers — add ones you can evidence."
+    }
+  ],
+  "recommendations": [
+    "Use one consistent format everywhere, e.g. MM/YYYY or YYYY, and \"Present\" for current roles.",
+    "Start bullets with power verbs like Developed, Implemented, Led, Optimized instead of \"Worked on\" or \"Responsible for\".",
+    "Quantify real results you can defend (users served, % faster, incidents reduced). Never invent numbers — add ones you can evidence."
+  ],
+  "metrics": {
+    "bulletCount": 10,
+    "quantifiedBulletRatio": 0.45454545454545453,
+    "actionVerbStartRatio": 0.7,
+    "averageBulletWords": 14,
+    "technicalSkillCount": 12,
+    "estimatedPages": 1
+  },
+  "completeness": {
+    "isComplete": true,
+    "totalChecks": 22,
+    "evaluatedChecks": 22,
+    "skippedChecks": 0,
+    "status": "complete"
+  },
+  "audit": {
+    "overallScore": 88,
+    "rating": "competitive",
+    "summary": "This estimate combines nine CV checks. It cannot verify claims or predict hiring decisions. Use Job Match with a job description to assess role fit.",
+    "dimensions": {
+      "parsing": {
+        "key": "parsing",
+        "label": "ATS Parsing Readiness",
+        "score": 100,
+        "weight": 10,
+        "status": "exceptional",
+        "summary": "High ATS Parse Readiness — Document sections and contact fields resolve cleanly into structured candidate data.",
+        "findings": [
+          {
+            "id": "parse-contact-complete",
+            "dimension": "parsing",
+            "severity": "positive",
+            "title": "Full Header & Contact Information Parsed",
+            "message": "Name, email, phone number, and location are cleanly formatted and parseable."
+          },
+          {
+            "id": "parse-sections-clean",
+            "dimension": "parsing",
+            "severity": "positive",
+            "title": "Standard Section Hierarchy Recognized",
+            "message": "8 standard resume sections cleanly resolved by the layout parser."
+          }
+        ],
+        "metrics": {
+          "standardSectionsDetected": 8,
+          "contactFieldsResolved": 4,
+          "textEncodingPure": true
+        }
+      },
+      "quantification": {
+        "key": "quantification",
+        "label": "Quantified Impact",
+        "score": 69,
+        "weight": 28,
+        "status": "needs_improvement",
+        "summary": "5 of 11 statements with measurable scale or results. Measured changes: 3. Earn up to 70 points for quantifying 60% of statements and 30 for showing measured changes in 50%.",
+        "findings": [
+          {
+            "id": "quant-low-ratio",
+            "dimension": "quantification",
+            "severity": "warning",
+            "title": "Show what changed, where you have evidence",
+            "message": "5 of 11 statements with measurable scale or results. Measured changes: 3.",
+            "recommendation": "Use the Google XYZ Formula: \"Accomplished [X], as measured by [Y], by doing [Z]\". Never invent numbers — add genuine volumes, team sizes, latencies, or time savings you can evidence."
+          },
+          {
+            "id": "quant-sample-0",
+            "dimension": "quantification",
+            "severity": "positive",
+            "title": "Scale or performance figure",
+            "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+            "evidence": "Architected multi-region Kubernetes clusters on AWS achieving 99.999% uptime for 2.4 million active users.",
+            "location": "Experience: CloudScale Technologies Ltd (Bullet #1)"
+          },
+          {
+            "id": "quant-sample-1",
+            "dimension": "quantification",
+            "severity": "positive",
+            "title": "Measured change",
+            "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+            "evidence": "Reduced annual cloud infrastructure expenditure by £420,000 through automated Spot instance orchestration.",
+            "location": "Experience: CloudScale Technologies Ltd (Bullet #2)"
+          },
+          {
+            "id": "quant-sample-2",
+            "dimension": "quantification",
+            "severity": "positive",
+            "title": "Measured change",
+            "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+            "evidence": "Eliminated production deployment rollbacks by 75% by introducing automated canary release pipelines.",
+            "location": "Experience: CloudScale Technologies Ltd (Bullet #4)"
+          },
+          {
+            "id": "quant-sample-3",
+            "dimension": "quantification",
+            "severity": "positive",
+            "title": "Measured change",
+            "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+            "evidence": "Optimised PostgreSQL schema indexing and connection pooling, cutting p99 API query latency by 35%.",
+            "location": "Experience: Finlio Systems Ltd (Bullet #2)"
+          },
+          {
+            "id": "quant-sample-4",
+            "dimension": "quantification",
+            "severity": "positive",
+            "title": "Scale or performance figure",
+            "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+            "evidence": "Processed over 60 million telemetry spans daily with sub-millisecond overhead using eBPF probes.",
+            "location": "Project: LedgerSync Observability Mesh (Bullet #1)"
+          },
+          {
+            "id": "quant-opp-0",
+            "dimension": "quantification",
+            "severity": "info",
+            "title": "Add context if available",
+            "message": "No measure of scale was detected here. A specific qualitative result can also be useful.",
+            "evidence": "Mentored 12 platform engineers in Infrastructure as Code (Terraform) and GitOps deployment standards.",
+            "location": "Experience: CloudScale Technologies Ltd (Bullet #3)",
+            "suggestion": "Can you specify: How many users/requests? By what percentage did latency/errors drop? How large was the team or budget?"
+          },
+          {
+            "id": "quant-opp-1",
+            "dimension": "quantification",
+            "severity": "info",
+            "title": "Add context if available",
+            "message": "No measure of scale was detected here. A specific qualitative result can also be useful.",
+            "evidence": "Engineered high-throughput payment REST APIs in Java and Spring Boot processing over 150,000 daily transactions.",
+            "location": "Experience: Finlio Systems Ltd (Bullet #1)",
+            "suggestion": "Can you specify: How many users/requests? By what percentage did latency/errors drop? How large was the team or budget?"
+          }
+        ],
+        "metrics": {
+          "totalBullets": 11,
+          "quantifiedBullets": 5,
+          "measuredChanges": 3,
+          "percentage": 45
+        }
+      },
+      "repetition": {
+        "key": "repetition",
+        "label": "Repetition & Wording Quality",
+        "score": 100,
+        "weight": 10,
+        "status": "exceptional",
+        "summary": "No repeated openings or duplicated statements flagged.",
+        "findings": [
+          {
+            "id": "rep-openers-diverse",
+            "dimension": "repetition",
+            "severity": "positive",
+            "title": "Dynamic Action Verb Variety",
+            "message": "Bullets feature a varied vocabulary with no excessive repetition of opening action verbs."
+          },
+          {
+            "id": "rep-cliche-clean",
+            "dimension": "repetition",
+            "severity": "positive",
+            "title": "Substantive Vocabulary Free of Clichés",
+            "message": "No generic fluff phrases or overused resume buzzwords detected."
+          }
+        ],
+        "metrics": {
+          "repeatedOpenerCount": 0,
+          "duplicateBulletsCount": 0,
+          "buzzwordHits": 0
+        }
+      },
+      "spelling": {
+        "key": "spelling",
+        "label": "Spelling & Grammar Checks",
+        "score": 100,
+        "weight": 4,
+        "status": "exceptional",
+        "summary": "Flawless typographical hygiene across all sections.",
+        "findings": [
+          {
+            "id": "spell-clean-pass",
+            "dimension": "spelling",
+            "severity": "positive",
+            "title": "Clean Spelling & Punctuation Hygiene",
+            "message": "No common typographical errors, duplicate words, or unmatched punctuation detected."
+          }
+        ],
+        "metrics": {
+          "potentialTypos": 0,
+          "totalBulletsChecked": 10
+        }
+      },
+      "consistency": {
+        "key": "consistency",
+        "label": "Bullet Quality & Depth",
+        "score": 88,
+        "weight": 27,
+        "status": "exceptional",
+        "summary": "Bullet length accounts for 50 points, action verbs for 40 and consistent punctuation for 10. Aim for 10–30 words per bullet.",
+        "findings": [
+          {
+            "id": "cons-length-ideal",
+            "dimension": "consistency",
+            "severity": "positive",
+            "title": "Ideal Scannable Bullet Lengths",
+            "message": "Average bullet length is 14 words — optimal for both fast recruiter scanning and ATS tokenization."
+          },
+          {
+            "id": "cons-punctuation-consistent",
+            "dimension": "consistency",
+            "severity": "positive",
+            "title": "Uniform Punctuation Styling",
+            "message": "Bullets consistently use terminal periods."
+          },
+          {
+            "id": "cons-verbs-weak",
+            "dimension": "consistency",
+            "severity": "warning",
+            "title": "Inconsistent Action-Oriented Phrasing",
+            "message": "Only 70% of bullets start with a strong action verb.",
+            "evidence": "Processed over 60 million telemetry spans daily with sub-millisecond overhead using eBPF probes.",
+            "recommendation": "Start each bullet with past-tense power verbs (e.g. Architected, Developed, Spearheaded, Implemented). Avoid starting with \"Responsible for\" or nouns."
+          }
+        ],
+        "metrics": {
+          "averageWordsPerBullet": 14,
+          "actionVerbPercentage": 70,
+          "punctuationConsistent": true
+        }
+      },
+      "sections": {
+        "key": "sections",
+        "label": "Essential Resume Sections",
+        "score": 100,
+        "weight": 8,
+        "status": "exceptional",
+        "summary": "Comprehensive section architecture covering all primary recruiter checkpoints.",
+        "findings": [
+          {
+            "id": "sec-summary-good",
+            "dimension": "sections",
+            "severity": "positive",
+            "title": "Targeted Professional Summary Present",
+            "message": "Summary is concise and well-framed (33 words)."
+          },
+          {
+            "id": "sec-exp-present",
+            "dimension": "sections",
+            "severity": "positive",
+            "title": "Work Experience Section Documented",
+            "message": "2 career position(s) documented with dates and roles."
+          },
+          {
+            "id": "sec-edu-present",
+            "dimension": "sections",
+            "severity": "positive",
+            "title": "Education Section Present",
+            "message": "1 degree(s) or academic program(s) listed."
+          },
+          {
+            "id": "sec-skills-present",
+            "dimension": "sections",
+            "severity": "positive",
+            "title": "Skills Section Active",
+            "message": "12 technical and 4 soft skills categorized."
+          },
+          {
+            "id": "sec-supporting-present",
+            "dimension": "sections",
+            "severity": "positive",
+            "title": "Supporting Credentials Included",
+            "message": "Includes valuable secondary evidence (Projects / Certifications) to reinforce domain authority."
+          }
+        ],
+        "metrics": {
+          "hasSummary": true,
+          "hasExperience": true,
+          "hasEducation": true,
+          "hasSkills": true,
+          "hasProjects": true,
+          "hasCertifications": true
+        }
+      },
+      "essentials": {
+        "key": "essentials",
+        "label": "Core ATS Essentials",
+        "score": 100,
+        "weight": 6,
+        "status": "exceptional",
+        "summary": "Standard ATS data fields, parseable date conventions, and well-distributed technical skills.",
+        "findings": [
+          {
+            "id": "ess-dates-clean",
+            "dimension": "essentials",
+            "severity": "positive",
+            "title": "Parseable Date Format Standardization",
+            "message": "Dates use recognizable month and year formats."
+          },
+          {
+            "id": "ess-tech-skills-balanced",
+            "dimension": "essentials",
+            "severity": "positive",
+            "title": "Balanced Technical Keyword Count",
+            "message": "12 technical skills listed — strong density without keyword stuffing."
+          },
+          {
+            "id": "ess-pages-appropriate",
+            "dimension": "essentials",
+            "severity": "positive",
+            "title": "Appropriate Document Page Budget",
+            "message": "Estimated length is ~1 page(s) — within optimal ATS and reviewer range."
+          }
+        ],
+        "metrics": {
+          "dateStandardizationRatio": 100,
+          "estimatedPages": 1,
+          "technicalSkillCount": 12
+        }
+      },
+      "recruiter": {
+        "key": "recruiter",
+        "label": "Recruiter Review Flags",
+        "score": 100,
+        "weight": 5,
+        "status": "exceptional",
+        "summary": "No major experience issues detected by the automated checks.",
+        "findings": [
+          {
+            "id": "rec-figures",
+            "dimension": "recruiter",
+            "severity": "info",
+            "title": "Check the basis for performance figures",
+            "message": "Curevo cannot verify these numbers. Explain how you measured them, including the baseline or test conditions.",
+            "evidence": "Architected multi-region Kubernetes clusters on AWS achieving 99.999% uptime for 2.4 million active users.",
+            "location": "Experience: CloudScale Technologies Ltd (Bullet #1)",
+            "recommendation": "Specify the test environment or measurement period when relevant."
+          },
+          {
+            "id": "rec-ethical-non-discriminatory",
+            "dimension": "recruiter",
+            "severity": "positive",
+            "title": "Ethical Screening Policy Verified",
+            "message": "Career transitions, employment gaps, graduation dates, and personal backgrounds are never penalized."
+          }
+        ]
+      },
+      "inclusivity": {
+        "key": "inclusivity",
+        "label": "Inclusive & Modern Language",
+        "score": 100,
+        "weight": 2,
+        "status": "exceptional",
+        "summary": "100% compliant with modern inclusive hiring language conventions.",
+        "findings": [
+          {
+            "id": "inc-clean-positive",
+            "dimension": "inclusivity",
+            "severity": "positive",
+            "title": "Modern, Inclusive Language Alignment",
+            "message": "Resume uses modern, professional, gender-neutral and bias-free terminology."
+          }
+        ],
+        "metrics": {
+          "inclusiveTermsCompliant": true,
+          "flagsCount": 0
+        }
+      }
+    },
+    "allFindings": [
+      {
+        "id": "parse-contact-complete",
+        "dimension": "parsing",
+        "severity": "positive",
+        "title": "Full Header & Contact Information Parsed",
+        "message": "Name, email, phone number, and location are cleanly formatted and parseable."
+      },
+      {
+        "id": "parse-sections-clean",
+        "dimension": "parsing",
+        "severity": "positive",
+        "title": "Standard Section Hierarchy Recognized",
+        "message": "8 standard resume sections cleanly resolved by the layout parser."
+      },
+      {
+        "id": "quant-low-ratio",
+        "dimension": "quantification",
+        "severity": "warning",
+        "title": "Show what changed, where you have evidence",
+        "message": "5 of 11 statements with measurable scale or results. Measured changes: 3.",
+        "recommendation": "Use the Google XYZ Formula: \"Accomplished [X], as measured by [Y], by doing [Z]\". Never invent numbers — add genuine volumes, team sizes, latencies, or time savings you can evidence."
+      },
+      {
+        "id": "quant-sample-0",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Scale or performance figure",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Architected multi-region Kubernetes clusters on AWS achieving 99.999% uptime for 2.4 million active users.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #1)"
+      },
+      {
+        "id": "quant-sample-1",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Measured change",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Reduced annual cloud infrastructure expenditure by £420,000 through automated Spot instance orchestration.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #2)"
+      },
+      {
+        "id": "quant-sample-2",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Measured change",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Eliminated production deployment rollbacks by 75% by introducing automated canary release pipelines.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #4)"
+      },
+      {
+        "id": "quant-sample-3",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Measured change",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Optimised PostgreSQL schema indexing and connection pooling, cutting p99 API query latency by 35%.",
+        "location": "Experience: Finlio Systems Ltd (Bullet #2)"
+      },
+      {
+        "id": "quant-sample-4",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Scale or performance figure",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Processed over 60 million telemetry spans daily with sub-millisecond overhead using eBPF probes.",
+        "location": "Project: LedgerSync Observability Mesh (Bullet #1)"
+      },
+      {
+        "id": "quant-opp-0",
+        "dimension": "quantification",
+        "severity": "info",
+        "title": "Add context if available",
+        "message": "No measure of scale was detected here. A specific qualitative result can also be useful.",
+        "evidence": "Mentored 12 platform engineers in Infrastructure as Code (Terraform) and GitOps deployment standards.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #3)",
+        "suggestion": "Can you specify: How many users/requests? By what percentage did latency/errors drop? How large was the team or budget?"
+      },
+      {
+        "id": "quant-opp-1",
+        "dimension": "quantification",
+        "severity": "info",
+        "title": "Add context if available",
+        "message": "No measure of scale was detected here. A specific qualitative result can also be useful.",
+        "evidence": "Engineered high-throughput payment REST APIs in Java and Spring Boot processing over 150,000 daily transactions.",
+        "location": "Experience: Finlio Systems Ltd (Bullet #1)",
+        "suggestion": "Can you specify: How many users/requests? By what percentage did latency/errors drop? How large was the team or budget?"
+      },
+      {
+        "id": "rep-openers-diverse",
+        "dimension": "repetition",
+        "severity": "positive",
+        "title": "Dynamic Action Verb Variety",
+        "message": "Bullets feature a varied vocabulary with no excessive repetition of opening action verbs."
+      },
+      {
+        "id": "rep-cliche-clean",
+        "dimension": "repetition",
+        "severity": "positive",
+        "title": "Substantive Vocabulary Free of Clichés",
+        "message": "No generic fluff phrases or overused resume buzzwords detected."
+      },
+      {
+        "id": "spell-clean-pass",
+        "dimension": "spelling",
+        "severity": "positive",
+        "title": "Clean Spelling & Punctuation Hygiene",
+        "message": "No common typographical errors, duplicate words, or unmatched punctuation detected."
+      },
+      {
+        "id": "cons-length-ideal",
+        "dimension": "consistency",
+        "severity": "positive",
+        "title": "Ideal Scannable Bullet Lengths",
+        "message": "Average bullet length is 14 words — optimal for both fast recruiter scanning and ATS tokenization."
+      },
+      {
+        "id": "cons-punctuation-consistent",
+        "dimension": "consistency",
+        "severity": "positive",
+        "title": "Uniform Punctuation Styling",
+        "message": "Bullets consistently use terminal periods."
+      },
+      {
+        "id": "cons-verbs-weak",
+        "dimension": "consistency",
+        "severity": "warning",
+        "title": "Inconsistent Action-Oriented Phrasing",
+        "message": "Only 70% of bullets start with a strong action verb.",
+        "evidence": "Processed over 60 million telemetry spans daily with sub-millisecond overhead using eBPF probes.",
+        "recommendation": "Start each bullet with past-tense power verbs (e.g. Architected, Developed, Spearheaded, Implemented). Avoid starting with \"Responsible for\" or nouns."
+      },
+      {
+        "id": "sec-summary-good",
+        "dimension": "sections",
+        "severity": "positive",
+        "title": "Targeted Professional Summary Present",
+        "message": "Summary is concise and well-framed (33 words)."
+      },
+      {
+        "id": "sec-exp-present",
+        "dimension": "sections",
+        "severity": "positive",
+        "title": "Work Experience Section Documented",
+        "message": "2 career position(s) documented with dates and roles."
+      },
+      {
+        "id": "sec-edu-present",
+        "dimension": "sections",
+        "severity": "positive",
+        "title": "Education Section Present",
+        "message": "1 degree(s) or academic program(s) listed."
+      },
+      {
+        "id": "sec-skills-present",
+        "dimension": "sections",
+        "severity": "positive",
+        "title": "Skills Section Active",
+        "message": "12 technical and 4 soft skills categorized."
+      },
+      {
+        "id": "sec-supporting-present",
+        "dimension": "sections",
+        "severity": "positive",
+        "title": "Supporting Credentials Included",
+        "message": "Includes valuable secondary evidence (Projects / Certifications) to reinforce domain authority."
+      },
+      {
+        "id": "ess-dates-clean",
+        "dimension": "essentials",
+        "severity": "positive",
+        "title": "Parseable Date Format Standardization",
+        "message": "Dates use recognizable month and year formats."
+      },
+      {
+        "id": "ess-tech-skills-balanced",
+        "dimension": "essentials",
+        "severity": "positive",
+        "title": "Balanced Technical Keyword Count",
+        "message": "12 technical skills listed — strong density without keyword stuffing."
+      },
+      {
+        "id": "ess-pages-appropriate",
+        "dimension": "essentials",
+        "severity": "positive",
+        "title": "Appropriate Document Page Budget",
+        "message": "Estimated length is ~1 page(s) — within optimal ATS and reviewer range."
+      },
+      {
+        "id": "rec-figures",
+        "dimension": "recruiter",
+        "severity": "info",
+        "title": "Check the basis for performance figures",
+        "message": "Curevo cannot verify these numbers. Explain how you measured them, including the baseline or test conditions.",
+        "evidence": "Architected multi-region Kubernetes clusters on AWS achieving 99.999% uptime for 2.4 million active users.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #1)",
+        "recommendation": "Specify the test environment or measurement period when relevant."
+      },
+      {
+        "id": "rec-ethical-non-discriminatory",
+        "dimension": "recruiter",
+        "severity": "positive",
+        "title": "Ethical Screening Policy Verified",
+        "message": "Career transitions, employment gaps, graduation dates, and personal backgrounds are never penalized."
+      },
+      {
+        "id": "inc-clean-positive",
+        "dimension": "inclusivity",
+        "severity": "positive",
+        "title": "Modern, Inclusive Language Alignment",
+        "message": "Resume uses modern, professional, gender-neutral and bias-free terminology."
+      }
+    ],
+    "quickWins": [
+      {
+        "id": "quant-low-ratio",
+        "dimension": "quantification",
+        "severity": "warning",
+        "title": "Show what changed, where you have evidence",
+        "message": "5 of 11 statements with measurable scale or results. Measured changes: 3.",
+        "recommendation": "Use the Google XYZ Formula: \"Accomplished [X], as measured by [Y], by doing [Z]\". Never invent numbers — add genuine volumes, team sizes, latencies, or time savings you can evidence."
+      },
+      {
+        "id": "cons-verbs-weak",
+        "dimension": "consistency",
+        "severity": "warning",
+        "title": "Inconsistent Action-Oriented Phrasing",
+        "message": "Only 70% of bullets start with a strong action verb.",
+        "evidence": "Processed over 60 million telemetry spans daily with sub-millisecond overhead using eBPF probes.",
+        "recommendation": "Start each bullet with past-tense power verbs (e.g. Architected, Developed, Spearheaded, Implemented). Avoid starting with \"Responsible for\" or nouns."
+      }
+    ],
+    "strengths": [
+      {
+        "id": "parse-contact-complete",
+        "dimension": "parsing",
+        "severity": "positive",
+        "title": "Full Header & Contact Information Parsed",
+        "message": "Name, email, phone number, and location are cleanly formatted and parseable."
+      },
+      {
+        "id": "parse-sections-clean",
+        "dimension": "parsing",
+        "severity": "positive",
+        "title": "Standard Section Hierarchy Recognized",
+        "message": "8 standard resume sections cleanly resolved by the layout parser."
+      },
+      {
+        "id": "quant-sample-0",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Scale or performance figure",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Architected multi-region Kubernetes clusters on AWS achieving 99.999% uptime for 2.4 million active users.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #1)"
+      },
+      {
+        "id": "quant-sample-1",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Measured change",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Reduced annual cloud infrastructure expenditure by £420,000 through automated Spot instance orchestration.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #2)"
+      },
+      {
+        "id": "quant-sample-2",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Measured change",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Eliminated production deployment rollbacks by 75% by introducing automated canary release pipelines.",
+        "location": "Experience: CloudScale Technologies Ltd (Bullet #4)"
+      },
+      {
+        "id": "quant-sample-3",
+        "dimension": "quantification",
+        "severity": "positive",
+        "title": "Measured change",
+        "message": "Check the baseline, measurement method and time period. Identify test results as such.",
+        "evidence": "Optimised PostgreSQL schema indexing and connection pooling, cutting p99 API query latency by 35%.",
+        "location": "Experience: Finlio Systems Ltd (Bullet #2)"
+      }
+    ],
+    "stats": {
+      "totalFindings": 27,
+      "criticalCount": 0,
+      "warningCount": 2,
+      "infoCount": 3,
+      "positiveCount": 22,
+      "quantifiedBullets": 5,
+      "totalBullets": 11,
+      "statements": [
+        {
+          "description": false,
+          "text": "Architected multi-region Kubernetes clusters on AWS achieving 99.999% uptime for 2.4 million active users.",
+          "location": "Experience: CloudScale Technologies Ltd (Bullet #1)",
+          "quantified": true,
+          "action": true,
+          "words": 14
+        },
+        {
+          "description": false,
+          "text": "Reduced annual cloud infrastructure expenditure by £420,000 through automated Spot instance orchestration.",
+          "location": "Experience: CloudScale Technologies Ltd (Bullet #2)",
+          "quantified": true,
+          "action": true,
+          "words": 13
+        },
+        {
+          "description": false,
+          "text": "Mentored 12 platform engineers in Infrastructure as Code (Terraform) and GitOps deployment standards.",
+          "location": "Experience: CloudScale Technologies Ltd (Bullet #3)",
+          "quantified": false,
+          "action": true,
+          "words": 13
+        },
+        {
+          "description": false,
+          "text": "Eliminated production deployment rollbacks by 75% by introducing automated canary release pipelines.",
+          "location": "Experience: CloudScale Technologies Ltd (Bullet #4)",
+          "quantified": true,
+          "action": true,
+          "words": 12
+        },
+        {
+          "description": false,
+          "text": "Engineered high-throughput payment REST APIs in Java and Spring Boot processing over 150,000 daily transactions.",
+          "location": "Experience: Finlio Systems Ltd (Bullet #1)",
+          "quantified": false,
+          "action": true,
+          "words": 16
+        },
+        {
+          "description": false,
+          "text": "Optimised PostgreSQL schema indexing and connection pooling, cutting p99 API query latency by 35%.",
+          "location": "Experience: Finlio Systems Ltd (Bullet #2)",
+          "quantified": true,
+          "action": true,
+          "words": 15
+        },
+        {
+          "description": false,
+          "text": "Built automated CI/CD pipelines with Docker and Jenkins, accelerating release cycle frequency from bi-weekly to daily.",
+          "location": "Experience: Finlio Systems Ltd (Bullet #3)",
+          "quantified": false,
+          "action": true,
+          "words": 16
+        },
+        {
+          "description": true,
+          "text": "Distributed tracing mesh providing real-time telemetry across heterogeneous microservices.",
+          "location": "Project description · LedgerSync Observability Mesh",
+          "quantified": false,
+          "action": false,
+          "words": 9
+        },
+        {
+          "description": false,
+          "text": "Processed over 60 million telemetry spans daily with sub-millisecond overhead using eBPF probes.",
+          "location": "Project: LedgerSync Observability Mesh (Bullet #1)",
+          "quantified": true,
+          "action": false,
+          "words": 13
+        },
+        {
+          "description": false,
+          "text": "Keynote speaker at Cloud Native London 2023 on resilient multi-cloud orchestration patterns.",
+          "location": "Achievement 1",
+          "quantified": false,
+          "action": false,
+          "words": 12
+        },
+        {
+          "description": false,
+          "text": "First place winner in enterprise fintech hackathon for automated ledger reconciliation tool.",
+          "location": "Achievement 2",
+          "quantified": false,
+          "action": false,
+          "words": 12
+        }
+      ],
+      "quantifiedPercentage": 45,
+      "actionVerbBullets": 7,
+      "actionVerbPercentage": 70,
+      "avgBulletWordCount": 14,
+      "readingTimeSeconds": 44
+    }
+  }
+}

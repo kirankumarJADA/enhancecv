@@ -29,7 +29,7 @@ import {
   AuditFinding,
   DimensionAuditResult,
 } from '../types';
-import { ALL_POWER_VERBS, WEAK_OPENERS } from '../lib/verbs';
+import { ALL_POWER_VERBS } from '../lib/verbs';
 import { containsMetric, wordCount, GENERIC_SUMMARY_MARKERS } from '../lib/text';
 import { findSkillsInText } from '../lib/skills';
 
@@ -41,15 +41,15 @@ export interface AuditContext {
 
 // Dimension weights summing to exactly 100
 export const DIMENSION_WEIGHTS: Record<AuditDimensionKey, number> = {
-  parsing: 12,
-  quantification: 15,
-  repetition: 11,
-  spelling: 10,
-  consistency: 12,
-  sections: 10,
-  essentials: 12,
-  recruiter: 10,
-  inclusivity: 8,
+  parsing: 10,
+  quantification: 28,
+  repetition: 10,
+  spelling: 4,
+  consistency: 27,
+  sections: 8,
+  essentials: 6,
+  recruiter: 5,
+  inclusivity: 2,
 };
 
 export const DIMENSION_LABELS: Record<AuditDimensionKey, string> = {
@@ -57,7 +57,7 @@ export const DIMENSION_LABELS: Record<AuditDimensionKey, string> = {
   quantification: 'Quantified Impact',
   repetition: 'Repetition & Wording Quality',
   spelling: 'Spelling & Grammar Checks',
-  consistency: 'Bullet Consistency & Flow',
+  consistency: 'Bullet Quality & Depth',
   sections: 'Essential Resume Sections',
   essentials: 'Core ATS Essentials',
   recruiter: 'Recruiter Review Flags',
@@ -460,9 +460,9 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
     return {
       key: 'quantification',
       label: DIMENSION_LABELS.quantification,
-      score: 30,
+      score: 0,
       weight: DIMENSION_WEIGHTS.quantification,
-      status: 'needs_improvement',
+      status: 'critical',
       summary: 'No achievement bullets found to evaluate for measurable outcomes.',
       findings: [
         {
@@ -482,10 +482,10 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
   const ratio = quantified.length / total;
 
   const changes = quantified.filter(b => describesChange(b.text));
-  // Up to 60 points for scale in half the statements, 40 for measured
-  // changes in a quarter. These targets are editorial heuristics.
-  const score = Math.round(60 * Math.min(1, ratio / 0.5) +
-    40 * Math.min(1, changes.length / total / 0.25));
+  // Coverage and measured changes are separate editorial targets.
+  const score = Math.round(70 * Math.min(1, ratio / 0.6) +
+    30 * Math.min(1, changes.length / total / 0.5));
+  const evidenceSummary = `${quantified.length} of ${total} ${total === 1 ? 'statement' : 'statements'} with measurable scale or results. Measured changes: ${changes.length}.`;
 
   if (score >= 75) {
     findings.push({
@@ -501,7 +501,7 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
       dimension: 'quantification',
       severity: ratio < 0.2 ? 'critical' : 'warning',
       title: 'Show what changed, where you have evidence',
-      message: `${quantified.length} of ${total} statements show scale or results. ${changes.length} describe a measurable change.`,
+      message: evidenceSummary,
       recommendation: 'Use the Google XYZ Formula: "Accomplished [X], as measured by [Y], by doing [Z]". Never invent numbers — add genuine volumes, team sizes, latencies, or time savings you can evidence.',
     });
   }
@@ -540,7 +540,7 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
     score,
     weight: DIMENSION_WEIGHTS.quantification,
     status: score >= 85 ? 'exceptional' : score >= 70 ? 'good' : score >= 50 ? 'needs_improvement' : 'critical',
-    summary: `${quantified.length} of ${total} statements include measurable results or scale. ${changes.length} describe measured changes. Scale earns up to 60 points at 50% coverage, and measured changes earn up to 40 at 25% coverage.`,
+    summary: evidenceSummary + ' Earn up to 70 points for quantifying 60% of statements and 30 for showing measured changes in 50%.',
     findings,
     metrics: {
       totalBullets: total,
@@ -598,7 +598,7 @@ function auditRepetitionAndWording(resume: ResumeData): DimensionAuditResult {
 
   const repeatedOpeners = [...openerCounts.entries()].filter(([_, list]) => list.length >= 3 || (list.length === 2 && bullets.length <= 6));
   if (repeatedOpeners.length > 0) {
-    score -= repeatedOpeners.reduce((sum, [, list]) => sum + Math.round(25 * (list.length - 1) / bullets.length) + 5, 0);
+    score -= repeatedOpeners.reduce((sum, [, list]) => sum + Math.round(90 * (list.length - 1) / bullets.length) + 5, 0);
     repeatedOpeners.forEach(([verb, list]) => {
       const capitalized = verb.charAt(0).toUpperCase() + verb.slice(1);
       findings.push({
@@ -672,7 +672,7 @@ function auditRepetitionAndWording(resume: ResumeData): DimensionAuditResult {
     });
   }
 
-  score = Math.max(30, Math.min(100, score));
+  score = Math.max(0, Math.min(100, score));
 
   return {
     key: 'repetition',
@@ -875,17 +875,20 @@ function auditBulletConsistency(resume: ResumeData): DimensionAuditResult {
 
   // 1. Length distribution
   const lengths = bullets.map((b) => wordCount(b.text));
-  const tooShort = bullets.filter((b) => wordCount(b.text) < 6);
-  const tooLong = bullets.filter((b) => wordCount(b.text) > 38);
+  const tooShort = bullets.filter((b) => wordCount(b.text) < 10);
+  const tooLong = bullets.filter((b) => wordCount(b.text) > 30);
   const avgWords = Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length);
 
   if (tooShort.length > 0) {
-    score -= tooShort.length * 6;
+    // Give partial credit for concise, near-target bullets. Scale by share
+    // rather than penalising longer CVs for having more statements.
+    score -= 50 * lengths.reduce((sum, length) =>
+      sum + Math.max(0, Math.min(1, (10 - length) / 4)), 0) / bullets.length;
     findings.push({
       id: 'cons-too-short',
       dimension: 'consistency',
-      severity: 'info',
-      title: `${tooShort.length} Abbreviated Bullet(s) (< 6 words)`,
+      severity: tooShort.length * 2 >= bullets.length ? 'warning' : 'info',
+      title: `${tooShort.length} short ${tooShort.length === 1 ? 'bullet' : 'bullets'} (under 10 words)`,
       message: 'Very short bullets often lack context and measurable evidence.',
       evidence: tooShort[0].text,
       location: tooShort[0].location,
@@ -894,12 +897,12 @@ function auditBulletConsistency(resume: ResumeData): DimensionAuditResult {
   }
 
   if (tooLong.length > 0) {
-    score -= tooLong.length * 8;
+    score -= 50 * tooLong.length / bullets.length;
     findings.push({
       id: 'cons-too-long',
       dimension: 'consistency',
       severity: 'warning',
-      title: `${tooLong.length} Dense Paragraph Bullet(s) (> 38 words)`,
+      title: `${tooLong.length} long ${tooLong.length === 1 ? 'bullet' : 'bullets'} (over 30 words)`,
       message: 'Long run-on bullets are frequently skipped by recruiters during 6-second initial scans.',
       evidence: tooLong[0].text.slice(0, 120) + '…',
       location: tooLong[0].location,
@@ -945,7 +948,8 @@ function auditBulletConsistency(resume: ResumeData): DimensionAuditResult {
   const verbStarts = bullets.filter((b) => startsWithActionVerb(b.text).ok);
   const verbRatio = verbStarts.length / bullets.length;
 
-  if (verbRatio >= 0.75) {
+  score -= 40 * (1 - verbRatio);
+  if (verbRatio >= 0.8) {
     findings.push({
       id: 'cons-verbs-strong',
       dimension: 'consistency',
@@ -954,8 +958,7 @@ function auditBulletConsistency(resume: ResumeData): DimensionAuditResult {
       message: `${Math.round(verbRatio * 100)}% of bullets begin with strong action verbs.`,
     });
   } else {
-    score -= 15;
-    const weakOpeners = bullets.filter((b) => WEAK_OPENERS.some((w) => w.pattern.test(b.text.trim())));
+    const weakOpeners = bullets.filter((b) => !startsWithActionVerb(b.text).ok);
     findings.push({
       id: 'cons-verbs-weak',
       dimension: 'consistency',
@@ -967,7 +970,7 @@ function auditBulletConsistency(resume: ResumeData): DimensionAuditResult {
     });
   }
 
-  score = Math.max(30, Math.min(100, score));
+  score = Math.round(Math.max(0, Math.min(100, score)));
 
   return {
     key: 'consistency',
@@ -975,10 +978,7 @@ function auditBulletConsistency(resume: ResumeData): DimensionAuditResult {
     score,
     weight: DIMENSION_WEIGHTS.consistency,
     status: score >= 85 ? 'exceptional' : score >= 70 ? 'good' : score >= 50 ? 'needs_improvement' : 'critical',
-    summary:
-      score >= 80
-        ? 'Well-calibrated bullet density, consistent punctuation, and strong active framing.'
-        : 'Varied bullet lengths or mixed punctuation styles could be tightened for scannability.',
+    summary: 'Bullet length accounts for 50 points, action verbs for 40 and consistent punctuation for 10. Aim for 10–30 words per bullet.',
     findings,
     metrics: {
       averageWordsPerBullet: avgWords,
@@ -1562,7 +1562,7 @@ export function runAdvancedAtsAudit(resume: ResumeData, ctx?: AuditContext): Adv
 
   // Overall rating taxonomy
   let rating: AdvancedAtsAudit['rating'];
-  if (overallScore >= 85) rating = 'exceptional';
+  if (overallScore >= 90) rating = 'exceptional';
   else if (overallScore >= 70) rating = 'competitive';
   else if (overallScore >= 55) rating = 'moderate';
   else rating = 'needs_work';

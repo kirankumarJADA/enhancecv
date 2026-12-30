@@ -214,8 +214,7 @@ export default function ResumePreview({
                   <div key={ed.id} style={{ marginBottom: 6 }}>
                     <div>
                       <span className="paper-item-title">
-                        {ed.degree}
-                        {ed.field ? `, ${ed.field}` : ''}
+                        {[ed.degree?.trim(), ed.field?.trim()].filter(Boolean).join(/^in\s/i.test(ed.field?.trim() || '') ? ' ' : ', ')}
                       </span>
                       <Dates start={ed.startDate} end={ed.endDate} />
                     </div>

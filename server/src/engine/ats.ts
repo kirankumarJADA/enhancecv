@@ -288,7 +288,7 @@ const CHECKS: CheckDef[] = [
     run: ({ bullets }) => {
       if (bullets.length === 0) return { passed: true, message: 'No bullets to check.' };
       const ratio = bullets.filter((b) => startsWithVerb(b)).length / bullets.length;
-      if (ratio >= 0.7) return { passed: true, message: `${Math.round(ratio * 100)}% of bullets start with a strong action verb.` };
+      if (ratio >= 0.8) return { passed: true, message: `${Math.round(ratio * 100)}% of bullets start with a strong action verb.` };
       return {
         passed: false,
         message: `Only ${Math.round(ratio * 100)}% of bullets start with a strong action verb.`,
@@ -303,7 +303,7 @@ const CHECKS: CheckDef[] = [
     run: ({ statements }) => {
       if (!statements.length) return { passed: false, message: 'No achievement statements to check.' };
       const ratio = statements.filter(hasImpactMetric).length / statements.length;
-      if (ratio >= 0.35) return { passed: true, message: `${Math.round(ratio * 100)}% of statements include measurable results or scale.` };
+      if (ratio >= 0.6) return { passed: true, message: `${Math.round(ratio * 100)}% of statements include measurable results or scale.` };
       return {
         passed: false,
         message: `Only ${Math.round(ratio * 100)}% of statements include measurable results or scale.`,
@@ -420,12 +420,12 @@ const CHECKS: CheckDef[] = [
     run: ({ bullets }) => {
       if (bullets.length === 0) return { passed: true, message: 'No bullets to check.' };
       const lens = bullets.map((b) => wordCount(b));
-      const bad = lens.filter((n) => n < 6 || n > 40).length;
-      if (bad === 0) return { passed: true, message: 'Bullet lengths are consistently readable (6–40 words).' };
+      const bad = lens.filter((n) => n < 10 || n > 30).length;
+      if (bad === 0) return { passed: true, message: 'Bullet lengths are consistently readable (10–30 words).' };
       return {
         passed: false,
         message: `${bad} bullet${bad === 1 ? ' is' : 's are'} too short or too long.`,
-        recommendation: 'Keep each bullet to one or two lines (~8–30 words): action + method + result.',
+        recommendation: 'Keep each bullet to one or two lines (10–30 words): action + method + result.',
       };
     },
   },
@@ -604,7 +604,7 @@ export function analyseATS(resume: ResumeData, auditContext?: AuditContext): ATS
   }
 
   return {
-    overallScore: Math.min(100, Math.max(0, overall)),
+    overallScore: audit?.overallScore ?? Math.min(100, Math.max(0, overall)),
     formattingScore: categoryScores.formatting,
     structureScore: categoryScores.structure,
     contentScore: categoryScores.content,

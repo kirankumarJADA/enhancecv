@@ -93,8 +93,8 @@ describe('Dedicated ATS Score Checker Workflow', () => {
 
     it('verifies all 9 ATS dimensions and quick wins are exposed in audit response', () => {
       const audit = SAMPLE_ATS_FALLBACK.audit;
-      expect(audit.overallScore).toBe(98);
-      expect(audit.rating).toBe('exceptional');
+      expect(audit.overallScore).toBe(88);
+      expect(audit.rating).toBe('competitive');
       expect(audit.summary).toBeDefined();
 
       const dims = audit.dimensions;

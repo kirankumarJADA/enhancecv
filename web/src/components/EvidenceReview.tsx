@@ -1,3 +1,4 @@
+import { countLabel } from '../lib/countLabel';
 import { useState } from 'react';
 import { ChevronDown, PencilLine } from 'lucide-react';
 import type { AdvancedAtsAudit, ResumeData } from '../types';
@@ -68,7 +69,7 @@ export function EvidenceReview({ audit, resume, onRevise, busy }: ReviewProps) {
         <details className="group py-3">
           <summary className="flex items-center justify-between cursor-pointer font-bold text-brand-800">
             Review measurable results · {audit.stats.quantifiedBullets} of{' '}
-            {audit.stats.totalBullets} statements
+            {countLabel(audit.stats.totalBullets, 'statement')}
             <ChevronDown
               size={18}
               className="group-open:rotate-180 transition-transform"

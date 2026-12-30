@@ -268,6 +268,18 @@ English (Native), Telugu (Fluent), Hindi, Shell, YAML, Frameworks, JPA, Ingress,
     expect(langNames).not.toContain('scrum');
   });
 
+  it('keeps an existing in before the field without adding a comma', async () => {
+    const { resume } = extractResumeFromText(STRUCTURED_MULTI_CATEGORY_RESUME_TEXT);
+    resume.education = [{
+      id: 'edu_1', degree: 'Bachelor of Science', field: ' in Computer Science ',
+      institution: 'Example University', startDate: '2017', endDate: '2021', grade: '',
+    }];
+    const buffer = await streamToBuffer(renderResumePdf(resume));
+    const parsed = await pdfParse(new Uint8Array(buffer) as unknown as Buffer);
+    expect(parsed.text).toContain('Bachelor of Science in Computer Science | 2017');
+    expect(parsed.text).not.toContain('Science, in');
+  });
+
   it('renders education without stray pipes or leading | 2025', async () => {
     const { resume } = extractResumeFromText(STRUCTURED_MULTI_CATEGORY_RESUME_TEXT);
     resume.education = [

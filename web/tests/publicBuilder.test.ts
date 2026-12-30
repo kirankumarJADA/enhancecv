@@ -996,13 +996,13 @@ describe('Curevo AI Public Resume Builder', () => {
     });
 
     it('provides a valid pre-evaluated 9-dimension ATS audit fallback for zero-latency display', () => {
-      expect(SAMPLE_ATS_FALLBACK.overallScore).toBeGreaterThanOrEqual(90);
+      expect(SAMPLE_ATS_FALLBACK.overallScore).toBe(SAMPLE_ATS_FALLBACK.audit?.overallScore);
       expect(SAMPLE_ATS_FALLBACK.completeness.isComplete).toBe(true);
       expect(SAMPLE_ATS_FALLBACK.audit).toBeDefined();
 
       const audit = SAMPLE_ATS_FALLBACK.audit!;
-      expect(audit.overallScore).toBeGreaterThanOrEqual(95);
-      expect(audit.rating).toBe('exceptional');
+      expect(audit.overallScore).toBe(88);
+      expect(audit.rating).toBe('competitive');
 
       // Verify all 9 dimensions are evaluated
       const dimensions = [

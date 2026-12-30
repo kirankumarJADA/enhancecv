@@ -372,7 +372,7 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
             formatDateRange(cleanStrayPipes(ed.startDate), cleanStrayPipes(ed.endDate), false) || cleanStrayPipes(ed.dateDisplay)
           );
 
-          const degField = [cleanDegree, cleanField].filter(Boolean).join(', ');
+          const degField = [cleanDegree, cleanField].filter(Boolean).join(/^in\s/i.test(cleanField) ? ' ' : ', ');
           datedHeading(degField || cleanInst, dateStr);
 
           const instGradeParts = degField ? [cleanInst, cleanGrade] : [cleanGrade];

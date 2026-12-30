@@ -25,3 +25,49 @@ describe('Reviewing an import', () => {
     expect(check('6 projects including selected examples')).toBe(false);
   });
 });
+
+describe('ATS score calibration', () => {
+  const weak = [
+    'Responsible for reports.',
+    'Reduced processing time by 30% through targeted query optimisation.',
+    'Built dashboards for the customer support team to monitor requests.',
+    'Helped with testing.',
+  ];
+  const assess = (bullets: string[]) => {
+    const {resume} = extractResumeFromText([
+      'Jordan Example', 'London, UK | +44 7700 900123 | jordan@example.com',
+      'linkedin.com/in/jordan-example | github.com/jordan-example',
+      'SUMMARY', 'Software engineer building reliable services and tools for product teams.',
+      'EXPERIENCE', 'Software Engineer | 01/2022 - Present', 'Example Labs',
+      ...bullets.map(text => '• ' + text),
+      'EDUCATION', 'Bachelor of Science in Computer Science | 2017 - 2021', 'Example University',
+      'SKILLS', 'Python, SQL, Git, Java, Docker',
+      'CERTIFICATIONS', 'AWS Certified Developer', 'INTERESTS', 'Photography and hiking',
+    ].join('\n'));
+    return runAdvancedAtsAudit(resume);
+  };
+  it('keeps a polished layout with mostly thin bullets out of the top band', () => {
+    const audit = assess(weak);
+    expect(audit.stats).toMatchObject({quantifiedPercentage: 25, actionVerbPercentage: 50, avgBulletWordCount: 6});
+    expect(audit.overallScore).toBeGreaterThanOrEqual(58);
+    expect(audit.overallScore).toBeLessThanOrEqual(70);
+    expect(audit.overallScore).toBe(Math.round(Object.values(audit.dimensions)
+      .reduce((sum, d) => sum + d.weight * d.score / 100, 0)));
+  });
+  it('rewards more evidence, stronger openings and depth', () => {
+    const stronger = assess([
+      'Developed reporting tools for 40 users across three departments.',
+      weak[1], weak[2],
+      'Automated regression checks for 30 services across multiple environments.',
+    ]);
+    expect(stronger.overallScore).toBeGreaterThanOrEqual(90);
+    expect(stronger.dimensions.consistency.score).toBeGreaterThan(assess(weak).dimensions.consistency.score);
+  });
+  it('does not increase the quality score just by repeating a bullet', () => {
+    const once = assess([weak[1]]);
+    const repeated = assess(Array(4).fill(weak[1]));
+    expect(repeated.dimensions.consistency.score).toEqual(once.dimensions.consistency.score);
+    expect(repeated.overallScore).toBeLessThan(90);
+    expect(once.dimensions.quantification.summary).toContain('1 of 1 statement ');
+  });
+});
