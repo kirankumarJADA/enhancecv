@@ -22,6 +22,27 @@ async function check(root) {
       if (url.origin !== root) return route.abort();
       if (!url.pathname.startsWith('/api/')) return route.continue();
       let json = {};
+      if (url.pathname.endsWith('/linkedin/preview')) {
+        const { profileUrl, ownProfile } = req.postDataJSON();
+        if (profileUrl.endsWith('unlisted'))
+          return route.fulfill({
+            status: 404,
+            json: { error: { message: 'No exact public preview was found.' } },
+          });
+        if (
+          !ownProfile ||
+          profileUrl !== 'https://www.linkedin.com/in/jamie-example'
+        )
+          return route.fulfill({ status: 400, json: {} });
+        json = {
+          preview: {
+            url: profileUrl,
+            title: 'Jamie Example - Math Teacher',
+            headline: 'Math Teacher',
+            snippet: 'Teaches 30 students.',
+          },
+        };
+      }
       if (url.pathname.endsWith('/match')) {
         if (unavailable)
           return route.fulfill({
@@ -83,6 +104,45 @@ async function check(root) {
           ),
         ready,
       );
+    await go('/linkedin');
+    const profileLink = page.locator('#linkedin-link');
+    await profileLink.fill(
+      'https://www.linkedin.com/in/jamie-example?tracking=1',
+    );
+    const fetchPreview = page.getByRole('button', { name: 'Fetch and review' });
+    assert(await fetchPreview.isDisabled());
+    await page.getByLabel(/This is my profile/).check();
+    await fetchPreview.click();
+    await text('Public search preview').waitFor();
+    await text('Use suggested headline').click();
+    assert.equal(
+      await page.getByPlaceholder(/Senior Software Engineer at/).inputValue(),
+      'Math Teacher',
+    );
+    assert.equal(
+      await page
+        .getByPlaceholder(/Paste your current LinkedIn About/)
+        .inputValue(),
+      '',
+    );
+    await profileLink.fill('linkedin.com/in/unlisted');
+    await profileLink.press('Enter');
+    await page
+      .locator('#profile-copy')
+      .fill('Math Teacher\nAbout\nTeaching mathematics.\nSkills\nAlgebra');
+    await text('Use extracted fields').click();
+    assert.equal(
+      await page
+        .getByPlaceholder(/Paste your current LinkedIn About/)
+        .inputValue(),
+      'Teaching mathematics.',
+    );
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    console.log('LinkedIn review and paste fallback passed');
     await go('/prepare-application');
     const calc = text(/Calculate job match/);
     await text('Start with your own CV').waitFor();

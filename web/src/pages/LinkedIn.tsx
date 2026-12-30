@@ -1,3 +1,4 @@
+import LinkedInImport from '../components/LinkedInImport';
 import { loadActiveDraftResume } from '../lib/jobStorage';
 // Curevo AI — LinkedIn Profile Optimisation Workspace (Phase 9G)
 //
@@ -246,13 +247,23 @@ export default function LinkedIn() {
           ))}
         </div>
 
+        <div hidden={activeTab !== 'input'} className="mb-6">
+          <LinkedInImport target={targetRole} onUse={fields=>{
+            if(fields.headline) setHeadline(fields.headline);
+            if(fields.about) setAbout(fields.about);
+            if(fields.skills) setSkillsInput(fields.skills);
+            setOptimization(null);
+            document.getElementById('profile-details')?.scrollIntoView({block:'start'});
+          }}/>
+        </div>
+
         {/* Tab 1: Profile Input */}
         {activeTab === 'input' && (
           <div className="space-y-6">
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h2 className="text-lg font-bold text-slate-900">Your Current LinkedIn Information</h2>
+              <h2 id="profile-details" className="scroll-mt-24 text-lg font-bold text-slate-900">Review your details</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Paste your current headline and summary, or auto-fill directly from your CV draft.
+                Review these fields before sending them to the optimizer. The full review uses these details{activeResume ? ' and your saved CV' : ''}.
               </p>
 
               <form onSubmit={handleOptimize} className="mt-6 space-y-4">

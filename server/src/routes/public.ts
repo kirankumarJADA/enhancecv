@@ -1,3 +1,4 @@
+import { profileLookupAvailable, profileSlug, publicProfile } from '../lib/linkedinPreview';
 // Curevo AI — Public Stateless Resume API powered by NVIDIA Nemotron.
 //
 // 100% in-memory, zero-database, zero-disk, no-login resume architecture.
@@ -1588,6 +1589,7 @@ router.get('/linkedin/status', (_req: Request, res: Response) => {
   res.json({
     ok: true,
     ai,
+    profileLookupAvailable: profileLookupAvailable(),
     supportedHeadlineStyles: [
       'Impact-Driven',
       'Skill-Focused',
@@ -1599,6 +1601,30 @@ router.get('/linkedin/status', (_req: Request, res: Response) => {
 });
 
 // ---------------------------------------------------------------------------
+
+router.post('/linkedin/preview',rateLimit({windowMs:15*60_000,max:15}),async (req:Request,res:Response)=>{
+  res.set('Cache-Control','no-store');
+  const slug=profileSlug(req.body?.profileUrl);
+  if(!slug || req.body?.ownProfile !== true){
+    res.status(400).json({error:{code:'INVALID_PROFILE',message:'Confirm this is your profile and enter a LinkedIn /in/ link.'}});
+    return;
+  }
+  if(!profileLookupAvailable()){
+    res.status(503).json({error:{code:'LOOKUP_OFF',message:'Public search is not connected. Paste your profile text below for a review.'}});
+    return;
+  }
+  try {
+    const preview=await publicProfile(slug);
+    if(!preview){
+      res.status(404).json({error:{code:'NO_PREVIEW',message:'No exact public preview was found. Paste your profile text below.'}});
+      return;
+    }
+    res.json({preview});
+  } catch {
+    res.status(502).json({error:{code:'LOOKUP_FAILED',message:'Public search is unavailable. Retry or paste your profile text below.'}});
+  }
+});
+
 // 15. POST /api/public/linkedin/optimize
 // 100% public, truth-grounded LinkedIn profile optimization & scoring
 // ---------------------------------------------------------------------------

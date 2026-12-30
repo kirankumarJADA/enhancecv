@@ -82,3 +82,11 @@ npm test               # uses TEST_DATABASE_URL or the default above
 ```
 
 `TEST_DATABASE_URL` overrides the target database. Tables are truncated between runs; never point the test suite at a database holding real data.
+
+## Optional LinkedIn public previews
+
+Set `BRAVE_SEARCH_API_KEY` on the Render backend and redeploy it. Get the key from the [Brave Search API dashboard](https://api-dashboard.search.brave.com/). Keep it out of Vercel frontend variables. An existing `RESEARCH_SEARCH_API_URL` provider is used when no Brave key is set. The NVIDIA key is separate.
+
+Check `GET /api/public/linkedin/status` for `profileLookupAvailable`. This reports configuration only. To verify retrieval, use your own indexed public LinkedIn profile in the optimizer. Confirm the preview matches before importing a headline. The search provider receives a site-restricted query containing the profile slug after consent. Results are limited to the matching public title and search excerpt. Full profile access and private sections are outside this integration.
+
+Without a search provider or an exact result, users can paste their headline, About and skills for a local quick review. Submitting the full optimizer separately sends the form and available CV to the backend.
