@@ -78,7 +78,7 @@ export default function DataPrivacyModal({
         </div>
 
         <p className="text-xs text-ink-600 leading-relaxed mb-5">
-          Curevo AI is 100% public and private. Your resumes, applications, interview answers, and search history reside exclusively in your browser’s localStorage.
+          Drafts and saved activity can stay in this browser. Uploads, ATS checks and PDF exports use our server. AI features may send relevant content to external providers. These controls manage data on this browser only.
         </p>
 
         {statusMessage && (

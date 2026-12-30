@@ -37,6 +37,7 @@ import type {
   CoverLetterResponse,
 } from '../types';
 import EmailModal from '../components/EmailModal';
+import FooterLinks from '../components/FooterLinks';
 import DataPrivacyModal from '../components/DataPrivacyModal';
 
 type Mode = 'improve' | 'create' | 'ats';
@@ -4597,7 +4598,7 @@ export default function PublicBuilder() {
             <Logo className="scale-90 origin-left" />
           </div>
           <span className="text-center text-xs text-slate-600">Curevo AI · Free ATS & CV toolkit · Made for job seekers</span>
-          <button onClick={() => setPrivacyModalOpen(true)} className="font-semibold hover:underline">Privacy and saved drafts</button>
+          <FooterLinks openPrivacy={() => setPrivacyModalOpen(true)} />
         </div>
       </footer>
       {/* Data Privacy & Backup Modal */}

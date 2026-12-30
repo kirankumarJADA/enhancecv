@@ -14,6 +14,7 @@ import {
 import Navbar from '../components/Navbar';
 import { Logo } from '../components/ui';
 import { careerTools } from '../data/careerTools';
+import FooterLinks from '../components/FooterLinks';
 import DataPrivacyModal from '../components/DataPrivacyModal';
 
 const templates = [
@@ -37,7 +38,7 @@ function Example({ styleIndex }: { styleIndex: number }) {
         experiences for fast-growing teams.
         <h4>Experience</h4>
         <b>Senior Product Designer</b>
-        <small>2023 – Present</small>
+        <small> | 2023 – Present</small>
         <p>Forma Studio</p>
         <ul>
           <li>
@@ -50,7 +51,7 @@ function Example({ styleIndex }: { styleIndex: number }) {
         Figma &nbsp; / &nbsp; User research &nbsp; / &nbsp; Prototyping
         <h4>Education</h4>
         <b>BA Graphic Design</b>
-        <small>2015 – 2019</small>
+        <small> | 2015 – 2019</small>
       </div>
     </div>
   );
@@ -285,10 +286,10 @@ export default function Landing() {
           </Link>
         </section>
       </main>
-      <footer className="wrap flex flex-col md:flex-row items-center gap-4 justify-between py-8 border-t">
+      <footer className="wrap flex flex-col lg:flex-row items-center gap-4 justify-between py-8 border-t">
         <Logo />
         <span className="text-center text-xs text-slate-600">Curevo AI · Free ATS & CV toolkit · Made for job seekers</span>
-        <button onClick={() => setPrivacy(true)}>Data privacy</button>
+        <FooterLinks openPrivacy={() => setPrivacy(true)} />
       </footer>
       <DataPrivacyModal isOpen={privacy} onClose={() => setPrivacy(false)} />
     </>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import Landing from './pages/Landing';
+const Policy = lazy(() => import('./pages/Policy'));
 const PublicBuilder = lazy(() => import('./pages/PublicBuilder'));
 const Jobs = lazy(() => import('./pages/Jobs'));
 const Applications = lazy(() => import('./pages/Applications'));
@@ -21,6 +22,8 @@ export default function App() {
     <Routes>
       {/* Primary Public, Login-Free CV & ATS Workflows */}
       <Route path="/" element={<Landing />} />
+      <Route path="/privacy" element={<Policy page="privacy" />} />
+      <Route path="/terms" element={<Policy page="terms" />} />
       <Route path="/builder" element={<PublicBuilder />} />
       <Route path="/ats" element={<Navigate to="/builder?mode=ats" replace />} />
       <Route path="/check-ats" element={<Navigate to="/builder?mode=ats" replace />} />

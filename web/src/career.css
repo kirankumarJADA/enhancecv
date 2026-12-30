@@ -328,7 +328,8 @@
   font-size: 1.08em;
 }
 .sheet small {
-  float: right;
+  color: #475569;
+  white-space: nowrap;
 }
 .sheet ul {
   list-style: disc;
@@ -785,10 +786,6 @@
   transform: none;
   box-shadow: none;
   overflow-wrap: anywhere;
-}
-.sample-dialog .sheet small {
-  display: block;
-  float: none;
 }
 .sample-dialog .sheet h4 {
   letter-spacing: 0.03em;
