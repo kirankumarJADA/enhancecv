@@ -59,7 +59,7 @@ function Dates({ start, end, current }: { start?: string; end?: string; current?
   const e = current ? 'Present' : end || '';
   const text = [s, e].filter(Boolean).join(' – ');
   if (!text) return null;
-  return <span className="paper-dates">{text}</span>;
+  return <span className="paper-dates"> | {text}</span>;
 }
 
 export default function ResumePreview({
@@ -134,7 +134,7 @@ export default function ResumePreview({
                 <Heading template={template}>{SECTION_LABELS[key]}</Heading>
                 {resume.experience.map((e) => (
                   <div key={e.id} style={{ marginBottom: 10 }}>
-                    <div className="flex items-baseline justify-between gap-3">
+                    <div>
                       <span className="paper-item-title">{e.title || e.company || 'Role'}</span>
                       <Dates start={e.startDate} end={e.endDate} current={e.current} />
                     </div>
@@ -212,7 +212,7 @@ export default function ResumePreview({
                 <Heading template={template}>{SECTION_LABELS[key]}</Heading>
                 {resume.education.map((ed) => (
                   <div key={ed.id} style={{ marginBottom: 6 }}>
-                    <div className="flex items-baseline justify-between gap-3">
+                    <div>
                       <span className="paper-item-title">
                         {ed.degree}
                         {ed.field ? `, ${ed.field}` : ''}

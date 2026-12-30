@@ -258,6 +258,7 @@ export interface AdvancedAtsAudit {
     positiveCount: number;
     quantifiedBullets: number;
     totalBullets: number;
+    statements?: Array<{ description: boolean; text: string; location: string; quantified: boolean; action: boolean; words: number }>;
     quantifiedPercentage: number;
     actionVerbBullets: number;
     actionVerbPercentage: number;

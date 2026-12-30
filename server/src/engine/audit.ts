@@ -1273,6 +1273,20 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
   const findings: AuditFinding[] = [];
   let score = 100;
 
+  const hidden = new Set(resume.hiddenSections || []);
+  const projects = hidden.has('projects') ? [] : resume.projects || [];
+  const portfolio = !hidden.has('summary') && resume.summary?.match(/\b(?:portfolio of\s+|(?:built|developed|created|delivered)\s+)?(\d+)\s+(?:(?!years?\b|months?\b|of\b)[a-z-]+\s+){0,3}(projects?|systems|applications|apps)\b/i);
+  if (portfolio && Number(portfolio[1]) !== projects.length &&
+      (/^projects?$/i.test(portfolio[2]) || /^(portfolio|built|developed|created|delivered)/i.test(portfolio[0])) &&
+      !/\b(?:selected|examples|including|highlights)\b/i.test(resume.summary || '')) {
+    findings.push({
+      id:'rec-portfolio', dimension:'recruiter', severity:'warning',
+      title:'Clarify the portfolio count',
+      message: 'The summary mentions ' + portfolio[1] + ' ' + portfolio[2] + ', while ' + projects.length + ' projects are listed. This may be an intentional selection.',
+      recommendation:'Identify these as selected examples or link to the full portfolio. Check the total before sending.',
+    });
+  }
+
   if ((resume.experience || []).length === 0 && (resume.projects || []).length === 0) {
     return {
       key: 'recruiter',
@@ -1282,6 +1296,7 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
       status: 'critical',
       summary: 'No work experience or project portfolio available for recruiter review.',
       findings: [
+        ...findings,
         {
           id: 'rec-no-history',
           dimension: 'recruiter',
@@ -1351,7 +1366,6 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
     });
   });
 
-  const hidden = new Set(resume.hiddenSections || []);
   const evidence = collectEvidence(resume, true);
   const work = evidence.filter(e => e.id.startsWith('exp_'));
   const training = work.filter(({text}) =>
@@ -1369,17 +1383,6 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
     });
   }
 
-  const projects = hidden.has('projects') ? [] : resume.projects || [];
-  const portfolio = !hidden.has('summary') && resume.summary?.match(/\b(?:portfolio of|built|developed|created|delivered)\s+(\d+)\s+(?:[\w-]+\s+){0,4}(projects|systems|applications|apps)\b/i);
-  if (portfolio && projects.length && Number(portfolio[1]) > projects.length &&
-      !/\b(?:selected|examples|including|highlights)\b/i.test(resume.summary || '')) {
-    findings.push({
-      id:'rec-portfolio', dimension:'recruiter', severity:'warning',
-      title:'Clarify the portfolio count',
-      message: 'The summary mentions ' + portfolio[1] + ' ' + portfolio[2] + ', while ' + projects.length + ' projects are listed. This may be an intentional selection.',
-      recommendation:'Identify these as selected examples or link to the full portfolio. Check the total before sending.',
-    });
-  }
   const figures = evidence.filter(b => hasImpactMetric(b.text) &&
     /%|\b\d+\s*ms\b|\bdaily\b/i.test(b.text) &&
     !/\b(?:baseline|benchmark(?:ed|s)?|measured|tested|simulated|production|logs|pilot|survey|from\s+\d)\b/i.test(b.text));
@@ -1591,6 +1594,10 @@ export function runAdvancedAtsAudit(resume: ResumeData, ctx?: AuditContext): Adv
       positiveCount,
       quantifiedBullets,
       totalBullets: evidence.length,
+      statements: evidence.map(({id, text, location}) => ({
+        description: id.startsWith('desc_'),
+        text, location, quantified: hasImpactMetric(text), action: startsWithActionVerb(text).ok, words: wordCount(text),
+      })),
       quantifiedPercentage: evidence.length ? Math.round((quantifiedBullets / evidence.length) * 100) : 0,
       actionVerbBullets,
       actionVerbPercentage: bullets.length ? Math.round((actionVerbBullets / bullets.length) * 100) : 0,

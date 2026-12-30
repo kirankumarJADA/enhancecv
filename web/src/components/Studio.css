@@ -381,9 +381,6 @@
   .studio-work > div:has(> .studio-actions) {
     padding: 14px;
   }
-  .studio-tabs {
-    flex-wrap: wrap;
-  }
   .studio-tabs button {
     flex: auto;
     padding: 8px;
@@ -453,14 +450,6 @@
   }
   .studio > header > div:first-child > div:last-child > button {
     padding: 8px;
-  }
-  .studio
-    > header
-    > div:first-child
-    > div:last-child
-    > button[aria-label='Start over']
-    svg {
-    flex-shrink: 0;
   }
   .studio > header a > span > svg {
     height: 24px;
@@ -590,4 +579,95 @@
     max-height: calc(100dvh - 300px);
     border-radius: 6px;
   }
+}
+
+.studio-status {
+  font-size: 11px;
+  color: #506079;
+  white-space: nowrap;
+}
+.studio-status::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #08956b;
+  margin-right: 6px;
+}
+.studio-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 18px;
+  z-index: 45;
+  background: white;
+  color: #1c3654;
+  border: 1px solid #cfd8e7;
+  max-width: calc(100vw - 36px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #162e551a;
+  font-size: 14px;
+}
+.studio-options {gap: 14px; margin: 4px 0 8px}
+.studio-options select {padding: 14px 32px 14px 16px}
+.studio-actions {gap: 12px}
+.studio-more {position: relative}
+.studio-more summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #273957;
+}
+.studio-more summary::-webkit-details-marker {display: none}
+.studio-more > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 205px;
+  border: 1px solid #d6dcea;
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 8px 30px #1329501a;
+  background: white;
+}
+.studio-more button {display: block; width: 100%; padding: 9px 12px; text-align: left; font-size: 14px; border-radius: 8px}
+.studio-more button:last-child {color: #b43337}
+.studio-more button:hover, .studio-more summary:hover {background: #f1f4fa}
+.studio-tabs {flex-wrap: nowrap; padding: 0 8px; overflow-x: auto}
+.studio-tabs button {border-radius: 0; min-height: 48px; flex-shrink: 0}
+.studio-tabs button:not(.border-transparent) {background: transparent; box-shadow: inset 0 -3px #254de4}
+.studio-source {display: flex; gap: 4px; font-size: 14px; font-weight: 600}
+.studio-source button {padding: 8px 14px; color: #495875; border-radius: 8px}
+.studio-source button[aria-pressed=true] {background: white; color: #1e44be; box-shadow: 0 1px 3px #10294f22}
+.audit-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex:1 1 510px;max-width:660px}
+.audit-metrics button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  background: #f7f9fc;
+  color: #394b68;
+  padding: 14px 4px;
+  border: 1px solid #e3e8f1;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.audit-metrics button:hover,.audit-metrics button[aria-pressed=true] {border-color:#254de4}
+.audit-metrics strong {padding: 2px 12px; font-size: 17px; border-radius: 24px; background: #e8edf4}
+.audit-metrics [data-tone=weak] strong {color: #964505; background: #ffedc4}
+.audit-metrics [data-tone=strong] strong {color: #07644a; background: #d4f7ea}
+.audit-metrics small {font-size: 11px; font-weight: 400}
+@media (max-width: 639px) {
+  .audit-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-actions {display: grid; grid-template-columns: repeat(2,minmax(0,1fr))}
+  .studio-options {grid-column: 1 / -1;gap: 8px}
+  .studio-more summary {text-align: center}
+  .studio-actions > button {padding-inline: 4px}
 }

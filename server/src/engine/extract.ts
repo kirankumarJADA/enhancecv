@@ -104,12 +104,29 @@ function textLength(lines: ParsedLine[]): number {
 
 /** The single downstream pipeline every ingestion path feeds into. */
 export function extractFromLines(input: ParsedLine[], meta: ExtractionMeta): ExtractionResult {
-  // Stable reading-order index for every line, whatever the source format.
-  const lines = input.map((l, i) => (l.index === undefined ? { ...l, index: i } : l));
+  // Preserve the reader's output separately from any repairs made for editing.
+  const rawText = input.map(line => line.text).join('\n');
+  const lines: ParsedLine[] = [];
+  for (const line of input) {
+    const text = line.text
+      .replace(/\$([a-zA-Z][\w+./#-]*),?\$/g, '$1')
+      .replace(/([a-z])\u00ad(?=[a-z])/gi, '$1')
+      .replace(/\b(ar-chitecture|de-velopment|ap-plication|im-plementation|op-timization|in-frastructure|en-gineering)(s?)\b/gi, word => word.replace('-', ''))
+      .replace(/^[☑✓✔✉☎📞\uE000-\uF8FF\uFE0F\s]+/u, '');
+    const prev = lines.at(-1);
+    if (prev && /[a-z][-\u00ad]$/.test(prev.text) && /^[a-z]/.test(text) &&
+        prev.pageNumber === line.pageNumber && !isBulletLine(text)) {
+      const compound = /\b(full|real|end|front|back|cloud|cross|high|low|data|event|user|client|server|open|well|self|multi)-$/i.test(prev.text)
+        || /^(based|driven|ready|oriented|scale|time|level|first|friendly|native|free|side)\b/.test(text);
+      prev.text = prev.text.slice(0, -1) + (compound ? '-' : '') + text;
+    } else {
+      lines.push({ ...line, text, index: line.index ?? lines.length });
+    }
+  }
   const sections = splitSections(lines);
   const fullText = lines.map((l) => l.text).join('\n');
 
-  if (fullText.length > MAX_EXTRACTED_CHARS) {
+  if (rawText.length > MAX_EXTRACTED_CHARS) {
     throw new AppError(
       'PARSE_FAILED',
       `Extracted resume content exceeds the maximum limit of ${MAX_EXTRACTED_CHARS.toLocaleString()} characters. Please upload a standard resume.`,
@@ -258,7 +275,7 @@ export function extractFromLines(input: ParsedLine[], meta: ExtractionMeta): Ext
   meta.sectionOrderDetected = resume.sectionOrder;
   meta.warnings = notes;
 
-  return { resume, confidence: validation.confidence, rawText: fullText, notes, meta };
+  return { resume, confidence: validation.confidence, rawText, notes, meta };
 }
 
 /**

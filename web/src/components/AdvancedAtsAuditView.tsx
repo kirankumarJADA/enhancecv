@@ -1,3 +1,4 @@
+import { AuditMetrics } from './AuditMetrics';
 import {EvidenceReview, type ReviewProps} from './EvidenceReview';
 import React, { useState } from 'react';
 import type { AdvancedAtsAudit, ATSAnalysis, AuditDimensionKey, AuditFinding } from '../types';
@@ -58,49 +59,9 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
   return (
     <div className="space-y-6">
       {/* 1. Header Composite Score & Overview Card */}
-      <div className="card p-6 bg-white border-slate-200 shadow-sm rounded-2xl">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
-          <div className="flex items-center gap-5">
-            {/* Circular Gauge */}
-            <div className="relative flex items-center justify-center shrink-0">
-              <svg className="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
-                <circle
-                  cx="48"
-                  cy="48"
-                  r="40"
-                  fill="transparent"
-                  stroke="#f1f5f9"
-                  strokeWidth="8"
-                />
-                <circle
-                  cx="48"
-                  cy="48"
-                  r="40"
-                  fill="transparent"
-                  stroke={
-                    audit.overallScore >= 80
-                      ? '#059669'
-                      : audit.overallScore >= 65
-                      ? '#0d9488'
-                      : audit.overallScore >= 50
-                      ? '#d97706'
-                      : '#e11d48'
-                  }
-                  strokeWidth="8"
-                  strokeDasharray={2 * Math.PI * 40}
-                  strokeDashoffset={2 * Math.PI * 40 * (1 - audit.overallScore / 100)}
-                  strokeLinecap="round"
-                  className="transition-all duration-700 ease-out"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
-                  {audit.overallScore}
-                </span>
-                <span className="text-[10px] uppercase font-bold text-slate-400 mt-0.5">out of 100</span>
-              </div>
-            </div>
-
+      <div className="card p-5 sm:p-8 bg-white border-slate-200 shadow-sm rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-6 pb-6 border-b border-slate-100">
+          <div className="min-w-0 flex-[1_1_320px]">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-xl font-bold text-slate-900">CV readiness</h3>
@@ -112,42 +73,7 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
             </div>
           </div>
 
-          {/* Quick Metrics Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full lg:w-auto">
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">Quantified</span>
-              <span className="text-base font-bold text-slate-800">
-                {audit.stats.quantifiedPercentage}%
-              </span>
-              <span className="block text-[10px] text-slate-400 mt-0.5">
-                {audit.stats.quantifiedBullets}/{audit.stats.totalBullets} statements
-              </span>
-            </div>
-
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">Action Verbs</span>
-              <span className="text-base font-bold text-slate-800">
-                {audit.stats.actionVerbPercentage}%
-              </span>
-              <span className="block text-[10px] text-slate-400 mt-0.5">{audit.stats.actionVerbBullets} bullet openers</span>
-            </div>
-
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">Avg Length</span>
-              <span className="text-base font-bold text-slate-800">
-                {audit.stats.avgBulletWordCount}w
-              </span>
-              <span className="block text-[10px] text-slate-400 mt-0.5">sweet spot: 8–30w</span>
-            </div>
-
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">
-              <span className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider">Read Time</span>
-              <span className="text-base font-bold text-slate-800">
-                ~{audit.stats.readingTimeSeconds}s
-              </span>
-              <span className="block text-[10px] text-slate-400 mt-0.5">achievement text</span>
-            </div>
-          </div>
+          <AuditMetrics audit={audit} {...review}/>
         </div>
 
         <EvidenceReview audit={audit} {...review}/>

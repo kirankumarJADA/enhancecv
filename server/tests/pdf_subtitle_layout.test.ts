@@ -89,7 +89,7 @@ describe('PDF Subtitle Positioning & Margin Integrity Regression Suite', () => {
     expect(buf.length).toBeGreaterThan(1500);
     expect(buf.slice(0, 5).toString('ascii')).toBe('%PDF-');
 
-    const parsed = await pdfParse(buf);
+    const parsed = await pdfParse(new Uint8Array(buf) as unknown as Buffer);
     expect(parsed.numpages).toBeGreaterThanOrEqual(1);
     expect(parsed.text).toContain('Alexander Hamilton');
     expect(parsed.text).toContain('United States Department of the Treasury');
@@ -144,11 +144,10 @@ describe('PDF Subtitle Positioning & Margin Integrity Regression Suite', () => {
     expect(maxRight).toBeLessThanOrEqual(rightBoundary + 1.0);
   });
 
-  it('preserves correct two-column row alignment for titles and dates', async () => {
+  it('keeps the role and dates together in the same inline text run', async () => {
     const margin = 54;
     const pageWidth = 595.28;
     const contentWidth = pageWidth - margin * 2;
-    const col2Start = margin + contentWidth * 0.72; // 404.84
 
     const stream = renderResumePdf(TEST_RESUME_LONG_SUBTITLES, { pageSize: 'A4', marginDensity: 'normal' });
     const buf = await streamToBuffer(stream);
@@ -167,12 +166,13 @@ describe('PDF Subtitle Positioning & Margin Integrity Regression Suite', () => {
     expect(titleItem).toBeDefined();
     expect(titleItem.transform[4]).toBeCloseTo(margin, 0.5);
 
-    // Verify right column date is positioned in second column zone
+    // Dates must be in the same reading-order run as the title.
     const dateItem = textContent.items.find((item: any) =>
       item.str.includes('09/1789') || item.str.includes('01/1795')
     );
     expect(dateItem).toBeDefined();
-    expect(dateItem.transform[4]).toBeGreaterThanOrEqual(col2Start - 1.0);
+    expect(dateItem).toBe(titleItem);
+    expect(dateItem.str).toContain('Architect | 09/1789');
     expect(dateItem.transform[4] + dateItem.width).toBeLessThanOrEqual(margin + contentWidth + 1.0);
   });
 });

@@ -285,8 +285,9 @@ export default function Landing() {
           </Link>
         </section>
       </main>
-      <footer className="wrap flex justify-between py-8 border-t">
+      <footer className="wrap flex flex-col md:flex-row items-center gap-4 justify-between py-8 border-t">
         <Logo />
+        <span className="text-center text-xs text-slate-600">Built by Kiran · Drafts saved locally · Uploads processed on our server · AI features use external providers</span>
         <button onClick={() => setPrivacy(true)}>Data privacy</button>
       </footer>
       <DataPrivacyModal isOpen={privacy} onClose={() => setPrivacy(false)} />

@@ -17,14 +17,7 @@
 //   AI_MAX_RETRIES=2          bounded retries for timeout/429/5xx/malformed
 //   AI_MAX_ITERATIONS=2       agent critique loop bound
 
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { ZodType, ZodError } from 'zod';
-
-export interface AiRequestContext {
-  customApiKey?: string;
-}
-
-export const aiRequestContext = new AsyncLocalStorage<AiRequestContext>();
 
 export type AiErrorCode =
   | 'AI_NOT_CONFIGURED'
@@ -77,6 +70,7 @@ export interface AiConfig {
   apiKey: string;
   apiKeys?: string[];
   model: string;
+  fallbackModel?: string;
   baseUrl: string;
   timeoutMs: number;
   maxRetries: number;
@@ -135,6 +129,7 @@ export function readAiConfigFromEnv(): AiConfig | null {
     providerId,
     apiKey: apiKeys[0] || '',
     apiKeys,
+    fallbackModel: process.env.AI_FALLBACK_MODEL?.trim(),
     model: (process.env.AI_MODEL || defaultModel).trim(),
     baseUrl: (process.env.AI_BASE_URL || defaultBaseUrl).replace(/\/$/, ''),
     timeoutMs: boundedInt(process.env.AI_TIMEOUT_MS, 120_000, 1_000, 300_000),
@@ -163,11 +158,15 @@ export class OpenAiCompatibleProvider implements AiProvider {
   private baseUrl: string;
   private timeoutMs: number;
   private maxRetries: number;
+  private readonly fallbackModel?: string;
+  private active = 0;
+  private waiting: Array<() => void> = [];
   private supportsJsonFormat = true;
 
   constructor(cfg: AiConfig) {
     this.name = cfg.providerId;
     this.model = cfg.model;
+    if (cfg.fallbackModel !== cfg.model) this.fallbackModel = cfg.fallbackModel;
     this.apiKey = cfg.apiKey;
     this.apiKeys = cfg.apiKeys && cfg.apiKeys.length > 0 ? cfg.apiKeys : (cfg.apiKey ? [cfg.apiKey] : []);
     this.baseUrl = cfg.baseUrl;
@@ -182,45 +181,62 @@ export class OpenAiCompatibleProvider implements AiProvider {
     return this.apiKeys.length;
   }
 
-  /**
-   * Retrieves the effective API key for the current request.
-   * Prioritizes request-scoped BYOK custom key from AsyncLocalStorage if provided,
-   * otherwise uses the active server-configured key from the rotation pool.
-   */
   getActiveKey(): string {
-    const customKey = aiRequestContext.getStore()?.customApiKey?.trim();
-    if (customKey) return customKey;
     if (this.apiKeys.length === 0) return this.apiKey;
     return this.apiKeys[this.currentKeyIndex % this.apiKeys.length];
   }
 
   /**
    * Rotates to the next server-configured key in the pool on HTTP 429 rate limit or 401/403 auth errors.
-   * Never rotates if a client-supplied BYOK custom key is active.
    */
   rotateKey(): boolean {
-    const hasCustom = Boolean(aiRequestContext.getStore()?.customApiKey?.trim());
-    if (hasCustom || this.apiKeys.length <= 1) return false;
+    if (this.apiKeys.length <= 1) return false;
     this.currentKeyIndex = (this.currentKeyIndex + 1) % this.apiKeys.length;
     console.warn(`ai name=${this.name} rotating to key index ${this.currentKeyIndex} (pool size: ${this.apiKeys.length})`);
     return true;
   }
 
   async completeJson<T>(req: JsonCompletionRequest<T>): Promise<T> {
-    const attempts = Math.max(1 + this.maxRetries, this.apiKeys.length > 1 ? this.apiKeys.length : 1);
+
+    // Bound simultaneous upstream calls, including retries, per server instance.
+    if (this.active >= 3) {
+      if (this.waiting.length >= 8) throw new AiUnavailableError('AI_RATE_LIMITED', 'AI queue full. Try again shortly.');
+      await new Promise<void>((resolve, reject) => {
+        const resume = () => { clearTimeout(timer); resolve(); };
+        const timer = setTimeout(() => {
+          this.waiting = this.waiting.filter(cb => cb !== resume);
+          reject(new AiUnavailableError('AI_RATE_LIMITED', 'AI queue busy. Try again shortly.'));
+        }, 3000);
+        this.waiting.push(resume);
+      });
+    } else {
+      this.active++;
+    }
+    try {
+      return await this.completeWithRetries(req);
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.active--;
+    }
+  }
+
+  private async completeWithRetries<T>(req: JsonCompletionRequest<T>): Promise<T> {
+    let attempts = Math.max(1 + this.maxRetries, this.apiKeys.length);
+    let model = this.model;
     let lastError: AiUnavailableError = new AiUnavailableError('AI_UNAVAILABLE', 'AI request failed.');
     let currentReq: JsonCompletionRequest<T> = { ...req };
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
-        const content = await this.attempt(currentReq, attempt);
+        const content = await this.attempt(currentReq, attempt, model);
         // Malformed output is retryable: give the model repair chances up to maxRetries.
         try {
           return parseStructured(content, currentReq.schema);
         } catch (err) {
           if (err instanceof ZodError) {
             const summary = err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
-            console.error(`ai name=${this.name} model=${this.model} attempt=${attempt} schema_validation_failed: ${summary}`);
+            console.error(`ai name=${this.name} model=${model} attempt=${attempt} schema_validation_failed: ${summary}`);
             lastError = new AiUnavailableError('AI_MALFORMED', 'AI returned an invalid structure.', true, summary);
           } else if (err instanceof AiUnavailableError) {
             lastError = err;
@@ -240,7 +256,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
           lastError = err;
           if (!err.retryable) throw err;
           if (err.message.includes('token limit') || err.message.includes('truncated')) {
-            const isUltra = this.model.toLowerCase().includes('ultra');
+            const isUltra = model.toLowerCase().includes('ultra');
             const currentMax = currentReq.maxTokens ?? (isUltra ? 8192 : 4096);
             const step = isUltra ? 4096 : 2048;
             const maxCap = isUltra ? 32768 : 16384;
@@ -249,18 +265,29 @@ export class OpenAiCompatibleProvider implements AiProvider {
         } else {
           lastError = new AiUnavailableError('AI_UNAVAILABLE', 'AI request failed unexpectedly.', true);
         }
+
+      }
+      const limited = lastError.code === 'AI_RATE_LIMITED';
+      if (attempt === attempts && model === this.model && this.fallbackModel &&
+          (limited || lastError.code === 'AI_UNAVAILABLE' || lastError.code === 'AI_TIMEOUT')) {
+        model = this.fallbackModel;
+        attempts++;
+      }
+      if (limited && attempt < attempts) {
+        const delay = Math.min(2000, 250 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 200);
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
     throw lastError;
   }
 
-  private async attempt<T>(req: JsonCompletionRequest<T>, attempt: number): Promise<string> {
+  private async attempt<T>(req: JsonCompletionRequest<T>, attempt: number, model: string): Promise<string> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     const started = Date.now();
     try {
-      const isUltra = this.model.toLowerCase().includes('ultra');
-      const isLightning = this.model.toLowerCase().includes('lightning');
+      const isUltra = model.toLowerCase().includes('ultra');
+      const isLightning = model.toLowerCase().includes('lightning');
 
       // Ensure max_tokens is set to at least 4096 (or 8192 for Ultra) to prevent mid-JSON resume truncation
       const defaultMaxTokens = isUltra ? 8192 : 4096;
@@ -268,7 +295,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
       const effectiveMaxTokens = Math.max(requestedTokens, isUltra ? 8192 : 4000);
 
       const payload: Record<string, unknown> = {
-        model: this.model,
+        model,
         stream: false,
         temperature: req.temperature ?? 0.2,
         max_tokens: effectiveMaxTokens,
@@ -298,7 +325,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
         body: JSON.stringify(payload),
       });
 
-      const logTag = `ai name=${this.name} model=${this.model} attempt=${attempt}`;
+      const logTag = `ai name=${this.name} model=${model} attempt=${attempt}`;
 
       // Graceful fallback if endpoint rejects response_format (e.g. HTTP 400 with unrecognized parameter)
       if (res.status === 400 && this.supportsJsonFormat && payload.response_format) {
@@ -309,9 +336,9 @@ export class OpenAiCompatibleProvider implements AiProvider {
           console.warn(`${logTag} endpoint rejected response_format; retrying in standard prompt mode.`);
           this.supportsJsonFormat = false;
           clearTimeout(timer);
-          return this.attempt(req, attempt);
+          return this.attempt(req, attempt, model);
         }
-        throw new AiUnavailableError('AI_PROVIDER_ERROR', `The AI provider returned HTTP 400: ${errorText.slice(0, 150)}`, false);
+        throw new AiUnavailableError('AI_PROVIDER_ERROR', 'The AI provider rejected the request (HTTP 400).', false);
       }
 
       if (res.status === 429) {
@@ -419,7 +446,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
     } catch (err) {
       if (err instanceof AiUnavailableError) throw err;
       if ((err as Error).name === 'AbortError') {
-        console.error(`ai name=${this.name} model=${this.model} attempt=${attempt} timeout_ms=${this.timeoutMs}`);
+        console.error(`ai name=${this.name} model=${model} attempt=${attempt} timeout_ms=${this.timeoutMs}`);
         throw new AiUnavailableError('AI_TIMEOUT', 'The AI provider did not respond in time.', true);
       }
       throw new AiUnavailableError('AI_UNAVAILABLE', 'Could not reach the AI provider.', true);

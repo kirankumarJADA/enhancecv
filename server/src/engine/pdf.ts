@@ -252,6 +252,15 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
     doc.x = margin;
   };
 
+
+  const datedHeading = (title: string, dates: string) => {
+    const text = sanitizePdfText([title, dates].filter(Boolean).join(' | '));
+    const opts = { width: contentWidth, lineGap: effectiveLineGap };
+    doc.font(style.headingFont).fontSize(bodySize + 0.5).fillColor(COLOR_INK);
+    ensureSpace(doc.heightOfString(text, opts) + bodySize * 1.5);
+    doc.text(text, margin, doc.y, opts);
+  };
+
   const twoColRow = (left: string, leftBold: boolean, right: string) => {
     const gutter = right ? 10 : 0;
     const leftWidth = right ? contentWidth * 0.72 - gutter : contentWidth;
@@ -296,7 +305,7 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
   if (p.github) contactItems.push(cleanStrayPipes(p.github));
   if (p.portfolio) contactItems.push(cleanStrayPipes(p.portfolio));
 
-  const filteredItems = contactItems.filter(Boolean);
+  const filteredItems = contactItems.map(item => item.replace(/[☑✓✔✉☎📞\uE000-\uF8FF\uFE0F]/gu, '').trim()).filter(Boolean);
   if (filteredItems.length > 0) {
     let contactFontSize = Math.min(bodySize - 0.5, 9.5);
     doc.font(style.bodyFont).fontSize(contactFontSize);
@@ -364,7 +373,7 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
           );
 
           const degField = [cleanDegree, cleanField].filter(Boolean).join(', ');
-          twoColRow(degField || cleanInst, true, dateStr);
+          datedHeading(degField || cleanInst, dateStr);
 
           const instGradeParts = degField ? [cleanInst, cleanGrade] : [cleanGrade];
           const instGrade = instGradeParts.filter(Boolean).join('  |  ');
@@ -436,7 +445,7 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
         renderedSections.add('experience');
         heading('Professional Experience');
         for (const e of resume.experience) {
-          twoColRow(cleanStrayPipes(e.title || e.company), true, formatDateRange(e.startDate, e.endDate, e.current));
+          datedHeading(cleanStrayPipes(e.title || e.company), formatDateRange(e.startDate, e.endDate, e.current));
           if (e.title && e.company) {
             const compLoc = [cleanStrayPipes(e.company), cleanStrayPipes(e.location)].filter(Boolean).join(', ');
             doc.font(style.bodyFont).fontSize(bodySize).fillColor(COLOR_MUTED).text(

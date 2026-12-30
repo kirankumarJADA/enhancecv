@@ -426,6 +426,12 @@ export default function PublicBuilder() {
   const [isSavingTailored, setIsSavingTailored] = useState<boolean>(false);
   const [savedTailoredId, setSavedTailoredId] = useState<string | null>(null);
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
+  const [sourceText, setSourceText] = useState('');
+  const [rawView, setRawView] = useState(false);
+  const clearExtraction = () => {
+    setSourceText('');
+    setRawView(false);
+  };
   const [restoredDraftToast, setRestoredDraftToast] = useState<string | null>(null);
   const [showClearConfirmModal, setShowClearConfirmModal] = useState<boolean>(false);
 
@@ -444,6 +450,7 @@ export default function PublicBuilder() {
     setActiveTargetRole('');
     setChangeLog([]);
 
+    clearExtraction();
     const sample = getSampleCv();
     const normalized = normalizeResume(sample);
     setResume(normalized);
@@ -940,6 +947,7 @@ export default function PublicBuilder() {
     const draft = loadDraft(userId);
     if (draft) {
       if (draft.resume) {
+        clearExtraction();
         setResume(draft.resume);
         setStep(draft.step);
         setMode(draft.mode);
@@ -1161,6 +1169,7 @@ export default function PublicBuilder() {
   const handleStartOver = () => {
     setStep('idle');
     setResume(null);
+    clearExtraction();
     setAts(null);
     setTruth(null);
     setChangeLog([]);
@@ -1203,6 +1212,7 @@ export default function PublicBuilder() {
   const leaveSample = () => {
     setStep('idle');
     setResume(null);
+    clearExtraction();
     setAts(null);
     setTruth(null);
     setMatch(null);
@@ -1377,6 +1387,7 @@ export default function PublicBuilder() {
       return;
     }
 
+    clearExtraction();
     setSelectedFileName(file.name);
     setErrorMessage(null);
     setErrorDetails(null);
@@ -1392,7 +1403,9 @@ export default function PublicBuilder() {
           resume: ResumeData;
           ats: ATSAnalysis;
           audit?: AdvancedAtsAudit;
+          rawText?: string;
         }>('/public/parse', formData);
+        setSourceText(parseRes.rawText ?? '');
 
         let atsData = parseRes.ats;
         if (!atsData.audit && parseRes.audit) {
@@ -1434,7 +1447,8 @@ export default function PublicBuilder() {
       const formData = createUploadFormData(file);
 
       // 1. Parse CV
-      const parseRes = await api.upload<{ resume: ResumeData; ats: ATSAnalysis }>('/public/parse', formData);
+      const parseRes = await api.upload<{ resume: ResumeData; ats: ATSAnalysis; rawText?: string }>('/public/parse', formData);
+      setSourceText(parseRes.rawText ?? '');
       const parsedResume = parseRes.resume;
       const parsedAts = parseRes.ats;
 
@@ -1574,6 +1588,7 @@ export default function PublicBuilder() {
         jobText: jobText.trim() || undefined,
       });
 
+      clearExtraction();
       setResume(normalizeResume(createRes.resume));
       setAts(createRes.ats);
       setTruth(createRes.truth);
@@ -1671,41 +1686,27 @@ export default function PublicBuilder() {
     if (step === 'ready' || step === 'processing' || errorMessage) window.scrollTo({top: 0, behavior: 'instant'});
   }, [step, errorMessage]);
 
+  useEffect(() => {
+    if (!restoredDraftToast) return;
+    const timer = window.setTimeout(() => setRestoredDraftToast(null), 5500);
+    return () => clearTimeout(timer);
+  }, [restoredDraftToast]);
+
   return (
     <div className="studio min-h-[100dvh] bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-brand-100 selection:text-brand-900">
       {/* Top Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-start">
             <Link to="/" onClick={handleNavHome} className="inline-flex items-center gap-2">
               <Logo />
             </Link>
-            <span className="hidden sm:inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
-              {user ? `Account: ${user.name || user.email}` : 'No sign-in needed'}
+            <span className="studio-status" role="status">
+              {user ? 'Signed in' : 'No sign-in needed'}
+              {saveStatus === 'saving' ? ' · Saving…' : saveStatus === 'saved' ? ' · Draft saved locally' : ''}
             </span>
           </div>
-
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Phase 9B: Draft Saving Status Indicator */}
-            {saveStatus === 'saving' && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200 shadow-2xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                <span className="hidden sm:inline">Saving Draft...</span>
-                <span className="sm:hidden">Saving...</span>
-              </span>
-            )}
-            {saveStatus === 'saved' && (
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200 shadow-2xs"
-                title="Your draft is automatically saved locally in this browser."
-              >
-                <svg viewBox="0 0 20 20" fill="currentColor" className="h-3 w-3 text-emerald-600">
-                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                </svg>
-                <span className="hidden sm:inline">Draft Saved Locally</span>
-                <span className="sm:hidden">Saved</span>
-              </span>
-            )}
             {saveStatus === 'error' && (
               <span
                 className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 border border-rose-200 shadow-2xs"
@@ -1748,32 +1749,8 @@ export default function PublicBuilder() {
               </span>
             )}
 
-            {/* Phase 9B / 9C: Clear Saved Draft Button */}
-            {(step === 'ready' || resume !== null || hasStoredDraft(userId)) && (
-              <button
-                type="button"
-                onClick={() => setShowClearConfirmModal(true)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:text-rose-600 hover:border-rose-300 active:scale-95 cursor-pointer"
-                aria-label="Clear saved draft" title="Clear your locally saved draft from this browser"
-              >
-                <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 text-slate-400">
-                  <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-                <span className="hidden sm:inline">Clear Draft</span>
-              </button>
-            )}
-
-            {step === 'ready' && (
-              <button
-                type="button"
-                onClick={handleStartOverPrompt} aria-label="Start over"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 active:scale-95"
-              >
-                <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 text-slate-500">
-                  <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
-                </svg>
-                <span className="hidden sm:inline">Start over</span>
-              </button>
+            {step === 'idle' && hasStoredDraft(userId) && (
+              <button type="button" className="text-xs" onClick={() => setShowClearConfirmModal(true)}>Clear draft</button>
             )}
             {/* Desktop Navigation Links (hidden < lg) */}
             <Link
@@ -1968,6 +1945,7 @@ export default function PublicBuilder() {
                   const res = importAnonymousDraftToAccount(user.id);
                   if (res.success && res.draft) {
                     if (res.draft.resume) {
+                      clearExtraction();
                       setResume(res.draft.resume);
                       setStep(res.draft.step);
                       setMode(res.draft.mode);
@@ -2010,20 +1988,8 @@ export default function PublicBuilder() {
 
       {/* Phase 9B: Restored Draft Toast Banner */}
       {restoredDraftToast && (
-        <aside aria-label="Restored Draft Banner" className="bg-brand-50 border-b border-brand-200 px-4 py-2.5 text-xs font-medium text-brand-900 flex items-center justify-between">
-          <div className="flex items-center gap-2 max-w-7xl mx-auto w-full">
-            <span className="text-sm">🔒</span>
-            <span>
-              <strong>Draft Restored:</strong> {restoredDraftToast} Your work is stored locally on this device only.
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowClearConfirmModal(true)}
-              className="underline text-brand-800 hover:text-brand-950 font-semibold ml-2 cursor-pointer"
-            >
-              Clear saved draft
-            </button>
-          </div>
+        <aside className="studio-toast" role="status">
+          {restoredDraftToast}
           <button
             type="button"
             onClick={() => setRestoredDraftToast(null)}
@@ -2778,6 +2744,7 @@ export default function PublicBuilder() {
               </div>
               <button type="button" className="btn-secondary w-full" onClick={e => {
                 if (!e.currentTarget.form?.reportValidity()) return;
+                clearExtraction();
                 setResume(draft);
                 setIsSampleCv(false);
                 setAts(null);
@@ -2908,28 +2875,7 @@ export default function PublicBuilder() {
                     Tailor to job
                   </button>
 
-                  {mode === 'improve' && (
-                    <button
-                      type="button"
-                      onClick={handleSaveTailoredVersion}
-                      disabled={isSavingTailored}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-600 bg-brand-50 px-4 py-2.5 text-xs font-bold text-brand-800 shadow-sm transition hover:bg-brand-100 active:scale-95"
-                    >
-                      {isSavingTailored ? (
-                        <>
-                          <Spinner className="h-3.5 w-3.5" /> Saving...
-                        </>
-                      ) : savedTailoredId ? (
-                        <>
-                          <span>✓</span> Saved Version
-                        </>
-                      ) : (
-                        <>
-                          <span>💾</span> Save Tailored Version
-                        </>
-                      )}
-                    </button>
-                  )}
+
                   <PdfProof payload={{resume, template: selectedTemplate, marginDensity: selectedMarginDensity, pageSize: selectedPageSize}}
                     filename={(resume.personal.fullName || 'Resume').replace(/[^a-zA-Z0-9]+/g, '_') + '_Curevo_AI.pdf'}/>
                   <button
@@ -2951,14 +2897,20 @@ export default function PublicBuilder() {
                       </>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsEmailModalOpen(true)}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50 cursor-pointer"
-                    title="Send a private copy of this CV to your email address"
-                  >
-                    Email my CV
-                  </button>
+                  <details className="studio-more"
+                    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
+                    onKeyDown={e => { if (e.key === 'Escape') { e.currentTarget.open = false; e.currentTarget.querySelector('summary')?.focus(); } }}>
+                    <summary>More ▾</summary>
+                    <div onClick={e => { if ((e.target as Element).closest('button')) e.currentTarget.parentElement?.removeAttribute('open'); }}>
+                      <button type="button" onClick={() => setIsEmailModalOpen(true)}>Email my CV</button>
+                      {changeLog.length > 0 && <button type="button" onClick={() => setActiveTab('changelog')}>AI Changes ({changeLog.length})</button>}
+                      {mode === 'improve' && <button type="button" disabled={isSavingTailored} onClick={handleSaveTailoredVersion}>
+                        {isSavingTailored ? 'Saving…' : savedTailoredId ? 'Saved Version' : 'Save Tailored Version'}
+                      </button>}
+                      <button type="button" onClick={handleStartOverPrompt}>Start over</button>
+                      <button type="button" onClick={() => setShowClearConfirmModal(true)}>Clear Draft</button>
+                    </div>
+                  </details>
                 </div>
               </div>
 
@@ -2977,36 +2929,11 @@ export default function PublicBuilder() {
 
               {/* Workspace Navigation Tabs */}
               <div className="studio-tabs flex border-b border-slate-200 gap-2 overflow-x-auto">
-                {/* On mobile (< lg): Tab 1 is Document Preview */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('preview')}
-                  className={`lg:hidden px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap transition ${
-                    activeTab === 'preview'
-                      ? 'border-slate-900 text-slate-900'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  Document Preview
-                </button>
-                {/* On mobile (< lg): Tab 2 is Edit Content */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('edit')}
-                  className={`lg:hidden px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap transition ${
-                    activeTab === 'edit'
-                      ? 'border-slate-900 text-slate-900'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  Edit Content
-                </button>
 
-                {/* On desktop (>= lg): Unified Editor & Live Preview workspace tab */}
                 <button
                   type="button"
-                  onClick={() => setActiveTab('preview')}
-                  className={`hidden lg:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap transition ${
+                  onClick={() => setActiveTab(window.innerWidth < 1024 ? 'edit' : 'preview')}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap transition ${
                     activeTab === 'preview' || activeTab === 'edit'
                       ? 'border-slate-900 text-slate-900'
                       : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -3015,7 +2942,7 @@ export default function PublicBuilder() {
                   <svg className="w-4 h-4 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
                   </svg>
-                  Editor &amp; Live Preview
+                  <span className="hidden lg:inline">Editor &amp; Live Preview</span><span className="lg:hidden">Editor</span>
                 </button>
 
                 <button
@@ -3027,7 +2954,7 @@ export default function PublicBuilder() {
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  ATS check {ats && `(${ats.audit ? ats.audit.overallScore : ats.overallScore}/100)`}
+                  ATS check {activeTab === 'ats' && ats && `(${ats.audit ? ats.audit.overallScore : ats.overallScore}/100)`}
                 </button>
                 <button
                   type="button"
@@ -3038,7 +2965,7 @@ export default function PublicBuilder() {
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  Job Match {match ? `(${match.score}%)` : ''}
+                  Job Match {activeTab === 'match' && match ? `(${match.score}%)` : ''}
                 </button>
                 <button
                   type="button"
@@ -3049,8 +2976,7 @@ export default function PublicBuilder() {
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  <span>✉️</span>
-                  Cover Letter {coverLetter ? '✓' : ''}
+                  Cover Letter
                 </button>
                 <button
                   type="button"
@@ -3061,26 +2987,17 @@ export default function PublicBuilder() {
                       : 'border-transparent text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  Truth Guard™ Audit
+                  Truth Guard
                 </button>
-                {changeLog.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('changelog')}
-                    className={`px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap transition ${
-                      activeTab === 'changelog'
-                        ? 'border-slate-900 text-slate-900'
-                        : 'border-transparent text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    AI Changes ({changeLog.length})
-                  </button>
-                )}
+
               </div>
 
               {/* Responsive Desktop Side-by-Side & Mobile Tabbed Workspace */}
               {(activeTab === 'preview' || activeTab === 'edit') && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  <button type="button" className="lg:hidden btn-secondary" onClick={() => setActiveTab(activeTab === 'edit' ? 'preview' : 'edit')}>
+                    {activeTab === 'edit' ? 'Document Preview' : 'Edit Content'}
+                  </button>
                   {/* Left Column: Direct Content Editor */}
                   <div
                     className={`space-y-4 lg:col-span-5 xl:col-span-5 ${
@@ -3216,23 +3133,19 @@ export default function PublicBuilder() {
               )}
               {activeTab === 'ats' && ats && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-500">Audited CV:</span>
-                      <span className="text-xs font-bold text-slate-800">{resume?.personal?.fullName || selectedFileName || 'Uploaded Resume'}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleStartOverPrompt}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 active:scale-95"
-                    >
-                      <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 text-slate-500" aria-hidden="true">
-                        <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
-                      </svg>
-                      <span>Check Another CV</span>
-                    </button>
+                  <div className="studio-source" role="group" aria-label="ATS views">
+                    <button type="button" aria-pressed={!rawView} onClick={() => setRawView(false)}>Audit</button>
+                    <button type="button" aria-pressed={rawView} onClick={() => setRawView(true)}>Raw Text Parse View</button>
                   </div>
-                  {ats.audit ? (
+                  {rawView ? (
+                    <section className="card bg-white p-6">
+                      <h3 className="font-bold">Original extraction</h3>
+                      {sourceText ? <>
+                        <p className="my-3 text-sm text-slate-600">Text in reading order before cleanup or edits. Select any passage to copy it.</p>
+                        <pre className="whitespace-pre-wrap text-sm leading-6 [overflow-wrap:anywhere]">{sourceText}</pre>
+                      </> : <p className="mt-2">Original text is available during the upload session only. Upload the original file again to inspect it.</p>}
+                    </section>
+                  ) : ats.audit ? (
                   <AdvancedAtsAuditView audit={ats.audit} legacyAts={ats} resume={resume} busy={isAuditing}
                     onRevise={(original, replacement) => {
                       if (!findStatement(resume, original)) return;
@@ -4683,6 +4596,7 @@ export default function PublicBuilder() {
           <div className="flex items-center gap-2">
             <Logo className="scale-90 origin-left" />
           </div>
+          <span className="text-center text-xs text-slate-600">Built by Kiran · Drafts saved locally · Uploads processed on our server · AI features use external providers</span>
           <button onClick={() => setPrivacyModalOpen(true)} className="font-semibold hover:underline">Privacy and saved drafts</button>
         </div>
       </footer>

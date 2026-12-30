@@ -32,7 +32,6 @@ import {
   sanitizeRawAiOutput,
   AiUnavailableError,
   readAiConfigFromEnv,
-  aiRequestContext,
   parseKeyList,
   getAiProvider,
   isAiEnabled,
@@ -442,7 +441,7 @@ Hope this is helpful!`;
     ).rejects.toThrow('The AI provider did not respond in time.');
   });
 
-  describe('Multi-Key Rotation & BYOK Quota Resilience', () => {
+  describe('Multi-Key Rotation Quota Resilience', () => {
     it('parses multiple comma-separated keys and deduplicates them', () => {
       const origNvidiaKeys = process.env.NVIDIA_API_KEYS;
       const origNvidiaKey = process.env.NVIDIA_API_KEY;
@@ -513,48 +512,43 @@ Hope this is helpful!`;
       expect(sentHeaders).toEqual(['Bearer nvapi-primary', 'Bearer nvapi-secondary']);
     });
 
-    it('prioritizes BYOK custom API key from AsyncLocalStorage request context', async () => {
-      const sentHeaders: string[] = [];
-      global.fetch = vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
-        const headers = init.headers as Record<string, string>;
-        sentHeaders.push(headers['Authorization']);
-        return {
-          ok: true,
-          status: 200,
-          text: async () => JSON.stringify({
-            choices: [
-              {
-                message: {
-                  content: JSON.stringify({ summary: 'Success with BYOK' }),
-                },
-                finish_reason: 'stop',
-              },
-            ],
-          }),
-        } as Response;
-      });
 
+    it('queues excess calls and hands a released slot to the next request', async () => {
+      const pending: Array<() => void> = [];
+      global.fetch = vi.fn().mockImplementation(() => new Promise<Response>(resolve => {
+        pending.push(() => resolve(new Response(JSON.stringify({
+          choices: [{ message: { content: '{"summary":"Done"}' } }],
+        }))));
+      }));
       const provider = new OpenAiCompatibleProvider({
-        providerId: 'nvidia',
-        apiKey: 'nvapi-server-default',
-        apiKeys: ['nvapi-server-default'],
-        model: 'nvidia/nemotron-3-ultra-550b-a55b',
-        baseUrl: 'https://integrate.api.nvidia.com/v1',
-        timeoutMs: 5000,
-        maxRetries: 1,
-        maxIterations: 1,
+        providerId: 'nvidia', apiKey: 'test-key', model: 'first',
+        baseUrl: 'https://example.test/v1', timeoutMs: 5000, maxRetries: 0, maxIterations: 1,
       });
+      const calls = Array.from({length: 4}, () => provider.completeJson({
+        system: 'System', user: 'User', schema: testSchema,
+      }));
+      expect(pending).toHaveLength(3);
+      pending.shift()!();
+      await calls[0];
+      expect(pending).toHaveLength(3);
+      pending.forEach(done => done());
+      await Promise.all(calls);
+    });
 
-      await aiRequestContext.run({ customApiKey: 'nvapi-custom-user-key' }, async () => {
-        const res = await provider.completeJson({
-          system: 'System',
-          user: 'User',
-          schema: testSchema,
-        });
-        expect(res.summary).toBe('Success with BYOK');
+    it('retries throttled requests then switches models on the same server credentials', async () => {
+      const models: string[] = [];
+      global.fetch = vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
+        expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-key');
+        models.push(JSON.parse(String(init.body)).model);
+        return models.length < 3 ? new Response('', { status: 429 }) :
+          new Response(JSON.stringify({ choices: [{ message: { content: '{"summary":"Recovered"}' } }] }));
       });
-
-      expect(sentHeaders).toEqual(['Bearer nvapi-custom-user-key']);
+      const provider = new OpenAiCompatibleProvider({
+        providerId: 'nvidia', apiKey: 'test-key', model: 'first', fallbackModel: 'second',
+        baseUrl: 'https://example.test/v1', timeoutMs: 5000, maxRetries: 1, maxIterations: 1,
+      });
+      expect(await provider.completeJson({ system: 'System', user: 'User', schema: testSchema })).toEqual({summary: 'Recovered'});
+      expect(models).toEqual(['first', 'first', 'second']);
     });
 
     it('trims whitespace and strips accidental quotes around each comma-separated key', () => {

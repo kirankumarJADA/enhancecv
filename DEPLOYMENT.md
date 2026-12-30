@@ -90,3 +90,9 @@ Set `BRAVE_SEARCH_API_KEY` on the Render backend and redeploy it. Get the key fr
 Check `GET /api/public/linkedin/status` for `profileLookupAvailable`. This reports configuration only. To verify retrieval, use your own indexed public LinkedIn profile in the optimizer. Confirm the preview matches before importing a headline. The search provider receives a site-restricted query containing the profile slug after consent. Results are limited to the matching public title and search excerpt. Full profile access and private sections are outside this integration.
 
 Without a search provider or an exact result, users can paste their headline, About and skills for a local quick review. Submitting the full optimizer separately sends the form and available CV to the backend.
+
+### AI routing
+
+Set credentials only on the API server. Use `AI_PROVIDER=nvidia` with `NVIDIA_API_KEY`, or `AI_PROVIDER=openai-compatible` with `AI_API_KEY`. Set `AI_MODEL` and, for a custom endpoint, `AI_BASE_URL` including its API version path. Keep the endpoint and credential paired when switching providers.
+
+Set `AI_FALLBACK_MODEL` to another model available with the same endpoint and credentials to enable one fallback attempt after throttling, timeouts or server errors. Leave it empty to disable fallback. The server retries 429s with exponential backoff and jitter within the configured retry budget. Each server instance allows three concurrent provider calls, with up to eight waiting for up to three seconds. The public route's per-IP and global limits still apply. Redeploy the API after changing variables.

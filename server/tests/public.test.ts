@@ -558,8 +558,9 @@ describe('Phase 2 — Public Stateless API & NVIDIA Nemotron Backend', () => {
         .responseType('blob');
 
       expect(res.status).toBe(200);
+      // Give the legacy PDF reader an exact backing buffer, without Node pool offsets.
       const buf = Buffer.from(res.body);
-      const parsed = await pdfParse(buf);
+      const parsed = await pdfParse(new Uint8Array(buf) as unknown as Buffer);
 
       // Verify that accented Latin characters render cleanly
       expect(parsed.text).toContain('Dr. Élodie Müller-François');

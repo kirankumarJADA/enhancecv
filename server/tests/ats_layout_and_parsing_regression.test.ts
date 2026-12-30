@@ -146,7 +146,7 @@ describe('ATS-Grade Resume Parsing & Single-Page Layout Regression Suite', () =>
 
     const stream = renderResumePdf(resume, { pageSize: 'A4' });
     const buffer = await streamToBuffer(stream);
-    const parsed = await pdfParse(buffer);
+    const parsed = await pdfParse(new Uint8Array(buffer) as unknown as Buffer);
 
     // Asserts Smart Single-Page Fit collapses standard 1-page profile to exactly 1 page
     expect(parsed.numpages).toBe(1);
@@ -159,7 +159,7 @@ describe('ATS-Grade Resume Parsing & Single-Page Layout Regression Suite', () =>
 
     const stream = renderResumePdf(resume, { pageSize: 'A4' });
     const buffer = await streamToBuffer(stream);
-    const parsed = await pdfParse(buffer);
+    const parsed = await pdfParse(new Uint8Array(buffer) as unknown as Buffer);
 
     // Verify distinct categorized skill rows in rendered PDF text
     expect(parsed.text).toMatch(/Languages:\s*Java 21/i);
@@ -182,7 +182,7 @@ describe('ATS-Grade Resume Parsing & Single-Page Layout Regression Suite', () =>
 
     const stream = renderResumePdf(resume, { pageSize: 'A4' });
     const buffer = await streamToBuffer(stream);
-    const parsed = await pdfParse(buffer);
+    const parsed = await pdfParse(new Uint8Array(buffer) as unknown as Buffer);
 
     const summaryIdx = parsed.text.indexOf('PROFESSIONAL SUMMARY');
     const skillsIdx = parsed.text.indexOf('TECHNICAL SKILLS');
@@ -205,7 +205,7 @@ describe('ATS-Grade Resume Parsing & Single-Page Layout Regression Suite', () =>
 
     const stream = renderResumePdf(resume, { pageSize: 'A4' });
     const buffer = await streamToBuffer(stream);
-    const parsed = await pdfParse(buffer);
+    const parsed = await pdfParse(new Uint8Array(buffer) as unknown as Buffer);
 
     // Headline / current role must NOT appear in the contact line
     expect(parsed.text).not.toContain('Data Science Virtual Intern');
@@ -285,11 +285,12 @@ English (Native), Telugu (Fluent), Hindi, Shell, YAML, Frameworks, JPA, Ingress,
 
     const stream = renderResumePdf(resume, { pageSize: 'A4' });
     const buffer = await streamToBuffer(stream);
-    const parsed = await pdfParse(buffer);
+    const parsed = await pdfParse(new Uint8Array(buffer) as unknown as Buffer);
 
     expect(parsed.text).not.toContain(' |  | ');
     expect(parsed.text).not.toContain(' | | ');
-    expect(parsed.text).not.toMatch(/\|\s*2025/);
+    expect(parsed.text).not.toMatch(/^\s*\|\s*2025/m);
+    expect(parsed.text).toContain('Bachelor of Technology, Computer Science | 2025');
     expect(parsed.text).toContain('Bachelor of Technology, Computer Science');
     expect(parsed.text).toContain('Vardhaman College of Engineering  |  GPA: 3.8 / 4.0');
   });
@@ -429,7 +430,7 @@ GPA: 3.8 / 4.0
     // 3. Render PDF and verify single-page fit and intact URLs
     const pdfStream = renderResumePdf(resume, { pageSize: 'A4' });
     const pdfBuffer = await streamToBuffer(pdfStream);
-    const parsedPdf = await pdfParse(pdfBuffer);
+    const parsedPdf = await pdfParse(new Uint8Array(pdfBuffer) as unknown as Buffer);
 
     // Strict 1-Page Fit
     expect(parsedPdf.numpages).toBe(1);
