@@ -33,6 +33,7 @@ export class AiUnavailableError extends Error {
   code: AiErrorCode;
   retryable: boolean;
   details?: string;
+  retryAfterMs?: number;
   constructor(code: AiErrorCode, message: string, retryable = false, details?: string) {
     super(message);
     this.code = code;
@@ -89,6 +90,21 @@ export function parseKeyList(raw?: string): string[] {
     .filter((k) => k.length > 0);
 }
 
+function normalizeBaseUrl(value: string): string {
+  return value.trim().replace(/\/+$/, '').replace(/(?:\/+chat\/completions)+$/i, '');
+}
+
+const MAX_RETRY_AFTER_MS = 30_000;
+
+function retryAfterMs(value?: string | null): number {
+  const header = value?.trim();
+  if (!header) return 0;
+  const delay = /^\d+(?:\.\d+)?$/.test(header)
+    ? Math.ceil(Number(header) * 1000)
+    : /^[a-z]{3,},?\s/i.test(header) ? Date.parse(header) - Date.now() : 0;
+  return delay > 0 ? Math.min(delay, MAX_RETRY_AFTER_MS) : 0;
+}
+
 export function readAiConfigFromEnv(): AiConfig | null {
   const nvidiaKeys = [
     ...parseKeyList(process.env.NVIDIA_API_KEYS),
@@ -131,7 +147,7 @@ export function readAiConfigFromEnv(): AiConfig | null {
     apiKeys,
     fallbackModel: process.env.AI_FALLBACK_MODEL?.trim(),
     model: (process.env.AI_MODEL || defaultModel).trim(),
-    baseUrl: (process.env.AI_BASE_URL || defaultBaseUrl).replace(/\/$/, ''),
+    baseUrl: normalizeBaseUrl(process.env.AI_BASE_URL?.trim() || defaultBaseUrl),
     timeoutMs: boundedInt(process.env.AI_TIMEOUT_MS, 120_000, 1_000, 300_000),
     maxRetries: boundedInt(process.env.AI_MAX_RETRIES, 1, 0, 5),
     maxIterations: boundedInt(process.env.AI_MAX_ITERATIONS, 2, 1, 4),
@@ -169,7 +185,7 @@ export class OpenAiCompatibleProvider implements AiProvider {
     if (cfg.fallbackModel !== cfg.model) this.fallbackModel = cfg.fallbackModel;
     this.apiKey = cfg.apiKey;
     this.apiKeys = cfg.apiKeys && cfg.apiKeys.length > 0 ? cfg.apiKeys : (cfg.apiKey ? [cfg.apiKey] : []);
-    this.baseUrl = cfg.baseUrl;
+    this.baseUrl = normalizeBaseUrl(cfg.baseUrl);
     this.timeoutMs = cfg.timeoutMs;
     this.maxRetries = cfg.maxRetries;
   }
@@ -274,7 +290,8 @@ export class OpenAiCompatibleProvider implements AiProvider {
         attempts++;
       }
       if (limited && attempt < attempts) {
-        const delay = Math.min(2000, 250 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 200);
+        const backoff = Math.min(2000, 250 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 200);
+        const delay = Math.max(backoff, lastError.retryAfterMs ?? 0);
         await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
@@ -344,13 +361,15 @@ export class OpenAiCompatibleProvider implements AiProvider {
       if (res.status === 429) {
         console.error(`${logTag} status=429 rate_limited`);
         const rotated = this.rotateKey();
-        throw new AiUnavailableError(
+        const error = new AiUnavailableError(
           'AI_RATE_LIMITED',
           rotated
             ? 'The AI provider is rate limiting requests. Rotating to backup API key...'
             : 'The AI provider is rate limiting requests. Please try again shortly.',
           true
         );
+        error.retryAfterMs = retryAfterMs(res.headers?.get('retry-after'));
+        throw error;
       }
       if (res.status === 401 || res.status === 403) {
         console.error(`${logTag} status=${res.status} auth_failed`);

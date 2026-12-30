@@ -380,6 +380,67 @@ Hope this is helpful!`;
     expect(parsed.skills).toEqual(['Go', 'Kubernetes']);
   });
 
+  describe('NIM endpoint and retry timing', () => {
+    const base = 'https://integrate.api.nvidia.com/v1';
+    const request = { system: 'System', user: 'User', schema: testSchema };
+    const success = () => new Response(JSON.stringify({
+      choices: [{ message: { content: '{"summary":"Done"}' } }],
+    }));
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
+    it.each([base, base + '///', base + '/chat/completions', base + '/chat/completions/'])(
+      'uses exactly one chat endpoint for %s', async (url) => {
+        vi.stubEnv('AI_PROVIDER', 'nvidia');
+        vi.stubEnv('NVIDIA_API_KEY', 'test-key');
+        vi.stubEnv('NVIDIA_API_KEYS', '');
+        vi.stubEnv('AI_BASE_URL', url);
+        const cfg = readAiConfigFromEnv()!;
+        expect(cfg.baseUrl).toBe(base);
+        global.fetch = vi.fn().mockResolvedValue(success());
+        await new OpenAiCompatibleProvider(cfg).completeJson(request);
+        expect(global.fetch).toHaveBeenCalledWith(base + '/chat/completions', expect.anything());
+      },
+    );
+
+    it.each([
+      // Seconds restart on each response. The same absolute date expires after the first wait.
+      ['5', 5000, 5000],
+      ['Wed, 01 Jan 2025 00:00:05 GMT', 5000, 500],
+      ['600', 30000, 30000],
+      ['invalid', 250, 500],
+      ['Tue, 31 Dec 2024 23:00:00 GMT', 250, 500],
+    ] as const)('honours Retry-After %s before retrying and falling back', async (header, delay, fallbackDelay) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2025-01-01T00:00:00Z'));
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const models: string[] = [];
+      global.fetch = vi.fn().mockImplementation(async (_url, init) => {
+        models.push(JSON.parse(init.body).model);
+        return models.length <= 2
+          ? new Response('', { status: 429, headers: { 'Retry-After': header } })
+          : success();
+      });
+      const provider = new OpenAiCompatibleProvider({
+        providerId: 'nvidia', apiKey: 'test-key', model: 'primary', fallbackModel: 'backup',
+        baseUrl: base, timeoutMs: 5000, maxRetries: 1, maxIterations: 1,
+      });
+      const pending = provider.completeJson(request);
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(models).toEqual(['primary']);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(models).toEqual(['primary', 'primary']);
+      await vi.advanceTimersByTimeAsync(fallbackDelay - 1);
+      expect(models).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toEqual({ summary: 'Done' });
+      expect(models).toEqual(['primary', 'primary', 'backup']);
+    });
+  });
+
   it('correctly maps 429 to AI_RATE_LIMITED and 503 to AI_UNAVAILABLE', async () => {
     let callCount = 0;
     global.fetch = vi.fn().mockImplementation(async () => {

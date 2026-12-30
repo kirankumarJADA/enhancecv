@@ -11,6 +11,7 @@ import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
 import request from 'supertest';
+import { runAdvancedAtsAudit } from '../src/engine/audit';
 import { extractFile } from '../src/engine/extract';
 import { parsePdfInWorker, parseDocxInWorker } from '../src/engine/extraction/isolatedParser';
 import { buildApp } from '../src/app';
@@ -29,6 +30,37 @@ function asFile(name: string, buffer: Buffer): Express.Multer.File {
     path: '',
   };
 }
+
+it('preserves numeric PDF continuations, metrics and legitimate compounds before scoring', async () => {
+  const doc = new PDFDocument({ margin: 40 });
+  const chunks: Buffer[] = [];
+  doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+  const done = new Promise<Buffer>(resolve => doc.on('end', () => resolve(Buffer.concat(chunks))));
+  doc.fontSize(10).text([
+    'Jordan Example', 'jordan@example.com | +44 7700 900123',
+    'SUMMARY', 'Cloud ar- chitecture and men- torship. Saved $500 using $CI/CD,$ tools.',
+    'Built event-driven, full-stack and cloud-native services.',
+    'EXPERIENCE', 'Software Engineer | 01/2022 - Present', 'Example Labs',
+    '• Automated regression checks across staging environments',
+    'and reduced manual release testing time by',
+    '25% for the engineering team.',
+    '2. Made deployments', '3x faster',
+    '3. Maintained', '10+ services',
+    'PROJECTS', 'Release Dashboard', '• Improved throughput by', '30% across staging.',
+  ].join('\n'));
+  doc.end();
+
+  const { resume, rawText } = await extractFile(asFile('wrapped.pdf', await done));
+  expect(rawText).toContain('ar- chitecture and men- torship');
+  expect(resume.summary).toContain('Cloud architecture and mentorship. Saved $500 using CI/CD tools.');
+  expect(resume.summary).toContain('event-driven, full-stack and cloud-native');
+  const first = 'Automated regression checks across staging environments and reduced manual release testing time by 25% for the engineering team.';
+  expect(resume.experience[0].bullets).toEqual([first, 'Made deployments 3x faster', 'Maintained 10+ services']);
+  expect(resume.projects[0].bullets).toEqual(['Improved throughput by 30% across staging.']);
+  const audit = runAdvancedAtsAudit(resume);
+  expect(audit.stats.statements).toContainEqual(expect.objectContaining({ text: first, quantified: true }));
+  expect(audit.stats.quantifiedBullets).toBe(4);
+});
 
 async function createSyntheticPdfBuffer(): Promise<Buffer> {
   const doc = new PDFDocument({ margin: 40 });

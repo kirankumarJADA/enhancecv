@@ -49,10 +49,19 @@ describe('ATS score calibration', () => {
   it('keeps a polished layout with mostly thin bullets out of the top band', () => {
     const audit = assess(weak);
     expect(audit.stats).toMatchObject({quantifiedPercentage: 25, actionVerbPercentage: 50, avgBulletWordCount: 6});
-    expect(audit.overallScore).toBeGreaterThanOrEqual(58);
-    expect(audit.overallScore).toBeLessThanOrEqual(70);
+    expect(audit.overallScore).toBe(70);
     expect(audit.overallScore).toBe(Math.round(Object.values(audit.dimensions)
       .reduce((sum, d) => sum + d.weight * d.score / 100, 0)));
+  });
+  it('keeps the strong reference CV at 99', () => {
+    const strong = assess([
+      'Developed reporting tools for 40 users across three departments to simplify monthly planning and improve budget visibility.',
+      'Reduced processing time by 30% through targeted query optimisation and caching for the daily customer reporting pipeline.',
+      'Built dashboards for the customer support team to monitor incoming requests and identify recurring service interruptions.',
+      'Automated tests and cut release time by 25% across mobile and web teams each week.',
+    ]);
+    expect(strong.stats).toMatchObject({quantifiedPercentage: 75, actionVerbPercentage: 100, avgBulletWordCount: 16});
+    expect(strong.overallScore).toBe(99);
   });
   it('rewards more evidence, stronger openings and depth', () => {
     const stronger = assess([

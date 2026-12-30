@@ -111,7 +111,9 @@ export function extractFromLines(input: ParsedLine[], meta: ExtractionMeta): Ext
     const text = line.text
       .replace(/\$([a-zA-Z][\w+./#-]*),?\$/g, '$1')
       .replace(/([a-z])\u00ad(?=[a-z])/gi, '$1')
-      .replace(/\b(ar-chitecture|de-velopment|ap-plication|im-plementation|op-timization|in-frastructure|en-gineering)(s?)\b/gi, word => word.replace('-', ''))
+      // Only merge recognised split words. Preserve real compounds and amounts.
+      .replace(/\b(?:ar-\s*chitecture|men-\s*torship|de-\s*velopment|ap-\s*plication|im-\s*plementation|op-\s*timization|in-\s*frastructure|en-\s*gineering)s?\b/gi,
+        word => word.replace(/-\s*/, ''))
       .replace(/^[☑✓✔✉☎📞\uE000-\uF8FF\uFE0F\s]+/u, '');
     const prev = lines.at(-1);
     if (prev && /[a-z][-\u00ad]$/.test(prev.text) && /^[a-z]/.test(text) &&

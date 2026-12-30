@@ -477,6 +477,12 @@ export function assignRoleCompany(candidates: string[]): { title: string; compan
   return { title, company, location, ambiguous };
 }
 
+// Numbered items are handled by isBulletLine first. Require a unit or
+// following words so standalone page numbers never extend a bullet.
+function startsWithQuantity(text: string): boolean {
+  return /^\d+(?:[.,]\d+)*(?:\s*(?:[%+×]|x\b)|\s+(?!of\s+\d+$)[a-z])/i.test(text);
+}
+
 export function parseExperience(sections: SectionSpan[], warnings: string[]): RawExperience[] {
   const expSpans = sections.filter((s) => s.key === 'experience');
   const hasSection = expSpans.length > 0;
@@ -578,7 +584,7 @@ export function parseExperience(sections: SectionSpan[], warnings: string[]): Ra
       }
     }
     // Wrapped bullet continuation: a line that continues the previous bullet
-    // (lowercase start, or the previous bullet ends with a comma) must extend
+    // (lowercase start, numeric result or previous comma) must extend
     // that bullet, never become a second bullet or a new entity.
     const lastEntry = entries[entries.length - 1];
     const lastBullet = lastEntry?.bullets[lastEntry.bullets.length - 1] || '';
@@ -588,7 +594,7 @@ export function parseExperience(sections: SectionSpan[], warnings: string[]): Ra
       Boolean(lastBullet) &&
       text.length < 200 &&
       !findDateRange(text) &&
-      (/^[a-z]/.test(text) || /[,:]$/.test(lastBullet) ||
+      (/^[a-z]/.test(text) || startsWithQuantity(text) || /[,:]$/.test(lastBullet) ||
         (/\([^)]*$/.test(lastBullet) && /^(?:19|20)\d{2}\)[.,;]?$/.test(text)));
     if (continuesPreviousBullet) {
       // cleanStrayPipes removes trailing hyphens. Check the raw PDF line
@@ -909,7 +915,7 @@ export function parseProjects(sections: SectionSpan[]): RawProject[] {
       if (projects.length > 0 && projects[projects.length - 1].bullets.length > 0) {
         const cur = projects[projects.length - 1];
         const lastBullet = cur.bullets[cur.bullets.length - 1];
-        if (/^[a-z]/.test(text) || /[,;:\-]$/.test(lastBullet) || text.length > 80) {
+        if (/^[a-z]/.test(text) || startsWithQuantity(text) || /[,;:\-]$/.test(lastBullet) || text.length > 80) {
           cur.bullets[cur.bullets.length - 1] = cleanStrayPipes(`${lastBullet} ${text}`.replace(/\s+/g, ' '));
           continue;
         }
