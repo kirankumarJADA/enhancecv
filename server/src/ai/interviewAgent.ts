@@ -206,75 +206,29 @@ function detectUnsupportedClaims(text: string, master?: ResumeData | null): stri
 
 export function getDeterministicPrep(input: EvidenceInput): InterviewPrep {
   const master = input.master;
-  const skills = master?.skills?.technical?.slice(0, 5) || ['TypeScript', 'React', 'Node.js', 'System Architecture'];
-  const soft = master?.skills?.soft?.slice(0, 3) || ['Collaboration', 'Problem Solving', 'Leadership'];
-  const company = input.company || 'the target organisation';
-  const role = input.job?.title || 'Software Engineer';
-  const firstExp = master?.experience?.[0];
-  const expBullet = firstExp?.bullets?.[0] || 'Led engineering features and delivered scalable solutions.';
-
-  const questions: InterviewQuestion[] = [
-    {
-      id: 'iq_det_1',
-      category: 'TECHNICAL',
-      question: `How would you architect a scalable, maintainable solution using ${skills[0] || 'modern tech stacks'} in production?`,
-      why_it_may_be_asked: `Evaluates depth of hands-on expertise with ${skills[0]} and understanding of production trade-offs.`,
-      evidence_from_cv: `Experience with ${skills.join(', ')} referenced in your technical profile.`,
-      recommended_answer_structure: 'STAR: Explain the system scale (S), architectural requirements (T), technical design decisions and trade-offs (A), and latency/throughput results (R).',
-      sample_truthful_answer: `At ${firstExp?.company || 'my recent role'}, I worked with ${skills[0]}. ${expBullet}`,
-    },
-    {
-      id: 'iq_det_2',
-      category: 'BEHAVIOURAL',
-      question: 'Tell me about a complex technical challenge you faced and how you navigated it to success.',
-      why_it_may_be_asked: 'Tests resilience, root-cause debugging methodology, and ability to deliver under pressure.',
-      evidence_from_cv: firstExp ? `${firstExp.title} at ${firstExp.company}` : 'Engineering experience',
-      recommended_answer_structure: 'Situation (obstacle context) -> Task (your responsibility) -> Action (debugging and engineering steps) -> Result (metrics and stability).',
-      sample_truthful_answer: `At ${firstExp?.company || 'my previous role'}, we encountered a challenge. ${expBullet}`,
-    },
-    {
-      id: 'iq_det_3',
-      category: 'SITUATIONAL',
-      question: 'If a critical service experienced latency spikes during peak traffic, what immediate triage steps would you execute?',
-      why_it_may_be_asked: 'Assesses production incident response, telemetry awareness, and calm decision making.',
-      evidence_from_cv: `Proficiency with ${skills.slice(0, 3).join(', ')} and cloud environments.`,
-      recommended_answer_structure: 'Step 1: Check metrics/logs -> Step 2: Mitigate (scale/failover) -> Step 3: Root cause analysis -> Step 4: Post-mortem prevention.',
-      sample_truthful_answer: `I begin by checking APM metrics, isolating failing dependencies, enabling caching or failovers, and documenting the incident.`,
-    },
-    {
-      id: 'iq_det_4',
-      category: 'TEAMWORK',
-      question: `How do you collaborate with cross-functional stakeholders when technical priorities conflict with business deadlines?`,
-      why_it_may_be_asked: `Demonstrates ${soft[0] || 'collaboration'}, empathy, and pragmatic negotiation skills.`,
-      evidence_from_cv: `Soft skills: ${soft.join(', ')}.`,
-      recommended_answer_structure: 'Describe the competing priorities (S), your alignment goal (T), transparent communication and scoping (A), and project delivery outcome (R).',
-      sample_truthful_answer: `I communicate trade-offs clearly, propose phased MVP releases, and ensure product and engineering share visibility on technical debt.`,
-    },
-    {
-      id: 'iq_det_5',
-      category: 'ROLE_SPECIFIC',
-      question: `What approach makes you most effective when stepping into a ${role} role?`,
-      why_it_may_be_asked: `Evaluates domain orientation and clarity on role expectations.`,
-      evidence_from_cv: `Career profile targeting ${role}.`,
-      recommended_answer_structure: 'First 30 days (listen & learn) -> 60 days (contribute & unblock) -> 90 days (lead initiatives).',
-      sample_truthful_answer: `I focus first on understanding the codebase and customer metrics, building trust with the team, and consistently shipping reliable code.`,
-    },
-    {
-      id: 'iq_det_6',
-      category: 'HR',
-      question: `Why are you interested in joining ${company} at this stage in your career?`,
-      why_it_may_be_asked: 'Measures genuine interest, cultural alignment, and career motivation.',
-      evidence_from_cv: 'Career progression across recent roles.',
-      recommended_answer_structure: 'Connect company mission to your technical interests and explain what value you bring.',
-      sample_truthful_answer: `I am looking for an opportunity to apply my background in ${skills.slice(0, 2).join(' and ')} to solve meaningful problems at ${company}.`,
-    },
+  const role = input.targetRole?.trim() || input.job?.title || 'this position';
+  const company = input.company || 'this organisation';
+  const skill = master?.skills?.technical?.[0] || master?.skills?.soft?.[0];
+  const example = master?.experience?.flatMap(e=>e.bullets)[0] || master?.projects?.[0]?.description;
+  const prompts: [InterviewCategory, string, string][] = [
+    ['ROLE_SPECIFIC', 'What experience best prepares you for ' + role + '?', 'Connect a real example to one requirement of the role.'],
+    ['BEHAVIOURAL', 'Tell me about a difficult decision you made under pressure.', 'Explain the options you considered and why you chose one.'],
+    ['SITUATIONAL', 'What would you do if you discovered an error just before a deadline?', 'Describe how you would check the impact, communicate and correct the error.'],
+    ['TEAMWORK', 'How have you handled a disagreement with a colleague?', 'Explain how you listened, reached a decision and followed up.'],
+    ['ROLE_SPECIFIC', skill ? 'How would you use ' + skill + ' in ' + role + '?' : 'Which skill would you use most in ' + role + '?', 'Describe a task, your method and how you checked the outcome.'],
+    ['HR', 'Why do you want to work at ' + company + '?', 'Connect one fact about this employer with your own goals.'],
   ];
-
+  const questions: InterviewQuestion[] = prompts.map(([category, question, guide], i)=>({
+    id:'iq_det_' + (i+1), category, question,
+    why_it_may_be_asked: 'The interviewer is assessing how you approach ' + category.toLowerCase().replace('_',' ') + ' questions.',
+    evidence_from_cv: i===0 && example ? example.slice(0,400) : i===4 && skill ? skill : 'Choose a relevant example from your own experience.',
+    recommended_answer_structure: guide,
+    sample_truthful_answer: i===0 && example ? example : '',
+  }));
   const studyPlan = [
-    `Review system design patterns and concurrency models in ${skills[0] || 'your core stack'}.`,
-    'Prepare 3 quantified STAR stories emphasizing ownership and measured outcomes.',
-    'Practice explaining the trade-offs of architectural decisions made in your recent projects.',
-    `Prepare 2-3 thoughtful questions about ${company}'s development lifecycle and roadmaps.`,
+    'Identify two responsibilities for ' + role + '.',
+    'Prepare examples showing your actions and the outcomes you can support.',
+    'Prepare a question about the team at ' + company + '.',
   ];
 
   return {
@@ -312,7 +266,7 @@ export function getDeterministicStarEvaluation(
   if (taskWords >= 6) strengths.push('Ownership and goal clearly defined in Task.');
   else improvements.push('Clarify Task: State explicitly what YOU were accountable for achieving.');
 
-  if (actionWords >= 20 && hasActionVerbs) strengths.push('Strong, concrete action verbs detailing your technical execution.');
+  if (actionWords >= 20 && hasActionVerbs) strengths.push('Uses action verbs to describe your work.');
   else improvements.push('Deepen Action: Focus on YOUR specific decisions, technologies used, and collaboration rather than generic team tasks.');
 
   if (hasNumbersInResult) strengths.push('Quantified metrics or tangible business impact included in Result.');
@@ -338,7 +292,7 @@ export function getDeterministicStarEvaluation(
     },
     structureFeedback: 'The four-part STAR framework is adhered to. Keep Situation concise to leave maximal time for Action and Result.',
     clarityFeedback: actionWords >= 15 ? 'Clarity is good; steps taken are easy to follow.' : 'Could be clearer: avoid vague generalisations and name specific tools or decisions.',
-    specificityFeedback: hasActionVerbs ? 'Good technical specificity in execution steps.' : 'Needs more specificity on the technologies, trade-offs, and design patterns utilized.',
+    specificityFeedback: hasActionVerbs ? 'Describes an action you took.' : 'Explain your approach and the choices you made.',
     impactFeedback: hasNumbersInResult ? 'Excellent impact articulation with metrics.' : 'Impact needs evidence: quantify the business or technical outcome if known.',
     strengths,
     improvements,
@@ -376,7 +330,7 @@ export function getDeterministicMockEvaluation(
   if (words >= 30) strengths.push('Comprehensive answer length with reasonable detail.');
   else improvements.push('Answer is somewhat brief; consider elaborating on specific steps and outcomes.');
 
-  if (hasAction) strengths.push('Uses active engineering vocabulary to explain contribution.');
+  if (hasAction) strengths.push('Uses active verbs to describe your contribution.');
   else improvements.push('Frame answers using active verbs demonstrating what YOU personally delivered.');
 
   if (hasMetrics) strengths.push('Includes references to measurable impact or improvement.');
@@ -399,7 +353,7 @@ export function getDeterministicMockEvaluation(
     },
     structure: 'Structured presentation. Using the STAR format (Situation, Task, Action, Result) will give it clean narrative rhythm.',
     clarity: 'Language is straightforward and understandable.',
-    specificity: hasAction ? 'Adequate specificity on actions taken.' : 'Increase specificity by naming technical tools, architecture, and team interactions.',
+    specificity: hasAction ? 'Adequate specificity on actions taken.' : 'Describe your method and your interactions with others.',
     impact: hasMetrics ? 'Clear indication of positive outcome.' : 'Quantify outcomes where possible to prove real-world business value.',
     evidenceUsage: 'Grounded in project evidence and realistic context.',
     completeness: 'Addressed the core elements of the situation.',
@@ -423,43 +377,24 @@ export function getDeterministicFinalReport(
 
   return {
     summary:
-      'You completed your mock interview session. Your responses demonstrate solid baseline communication and technical understanding. Continuing to practice with structured STAR narratives and quantified results will build fluency for real interview loops.',
+      'Practice summary based on the number of answers and automated claim checks. Review each response for clarity and relevance.',
     overallRating,
-    keyStrengths: [
-      'Engaged with role-specific questions and provided substantive responses.',
-      'Demonstrated relevant domain terminology and engineering awareness.',
-      'Constructive problem-solving orientation in behavioral scenarios.',
-    ],
+    keyStrengths: [answersCount + ' answers submitted for practice.'],
     criticalAreasForImprovement: [
       'Anchor every story with at least one quantified result or measurable business outcome.',
       'Ensure all claims in interview answers are directly grounded in your verified CV facts.',
       'Keep initial situational background to under 30 seconds to focus on your specific actions.',
     ],
     recommendedPreparationSteps: [
-      'Document 5 reusable STAR stories in your local story bank covering conflict, failure, technical scale, and mentoring.',
+      'Document 5 reusable STAR stories in your local story bank covering conflict, failure, scope, and mentoring.',
       'Practice verbalizing your answers within a 90-second to 2-minute target duration.',
-      'Prepare 2 thoughtful questions for the interviewers about team culture and technical architecture.',
+      'Prepare 2 thoughtful questions for the interviewers about team culture and role expectations.',
     ],
-    competencyBreakdown: [
-      {
-        category: 'Technical Communication',
-        scoreLabel: 'Proficient',
-        feedback: 'Comfortable discussing technical concepts; aim to articulate architectural trade-offs proactively.',
-      },
-      {
-        category: 'STAR Structure',
-        scoreLabel: 'Developing',
-        feedback: 'Good adherence to context and action; strengthen the Result portion with measurable business impact.',
-      },
-      {
-        category: 'Grounded Authenticity',
-        scoreLabel: unsupportedClaimsTotal === 0 ? 'High' : 'Needs Verification',
-        feedback:
-          unsupportedClaimsTotal === 0
-            ? 'All answers remained grounded in verifiable experiences.'
-            : 'Some claims could not be verified against your CV; ensure you have factual examples for every statement.',
-      },
-    ],
+    competencyBreakdown: [{
+      category: 'Claim review',
+      scoreLabel: unsupportedClaimsTotal ? 'Review needed' : 'No flags detected',
+      feedback: 'Automatic checks cannot independently verify your answers.',
+    }],
     provider: 'deterministic-reporter',
     model: 'interview-rubric-v1',
     isFallback: true,

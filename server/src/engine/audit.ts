@@ -236,6 +236,8 @@ const KNOWN_LOWERCASE_WORDS = new Set([
 // Calendar ranges, release numbers and runtime names are not measures of impact.
 export function hasImpactMetric(text: string): boolean {
   const clean = text
+    // Course duration alone says nothing about what the candidate delivered.
+    .replace(/\b\d+\s*[- ]?\s*(?:hours?|weeks?|months?)\b(?=[^.!?]{0,90}\b(?:course|training|internship|programme|program|certification)\b)/gi, ' ')
     .replace(/\b(?:0?[1-9]|1[0-2])[/-](?:19|20)\d{2}\b/g, ' ')
     .replace(/\b(?:19|20)\d{2}\s*(?:to|[-–—/])\s*(?:(?:19|20)\d{2}|0?[1-9]|1[0-2])\b/gi, ' ')
     .replace(/\b(?:java|python|react|node(?:\.js)?|v(?:ersion)?)\s*\d+(?:\.\d+)*\+?/gi, ' ');
@@ -445,6 +447,11 @@ function auditParsingReadiness(resume: ResumeData, ctx?: AuditContext): Dimensio
 // ---------------------------------------------------------------------------
 // Dimension 2: Quantified Impact
 // ---------------------------------------------------------------------------
+// An operating volume is useful context but cannot establish a change on its own.
+function describesChange(text: string): boolean {
+  return /\b(?:reduc(?:ed|ing)|increas(?:ed|ing)|rais(?:ed|ing)|improv(?:ed|ing)|grew|boost(?:ed|ing)|cut(?:ting)?|sav(?:ed|ing)|lower(?:ed|ing)|eliminat(?:ed|ing)|prevent(?:ed|ing)|accelerat(?:ed|ing)|shorten(?:ed|ing)|doubl(?:ed|ing)|decreas(?:ed|ing))\b|\bfrom\s+\d[^.!?]{0,30}\bto\s+\d/i.test(text);
+}
+
 function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): DimensionAuditResult {
   const findings: AuditFinding[] = [];
   const total = bullets.length;
@@ -474,16 +481,13 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
   const quantified = bullets.filter((b) => hasImpactMetric(b.text));
   const ratio = quantified.length / total;
 
-  // Graduated scoring for realistic candidate evaluation
-  let score: number;
-  if (ratio >= 0.45) score = 100;
-  else if (ratio >= 0.35) score = 88;
-  else if (ratio >= 0.25) score = 75;
-  else if (ratio >= 0.15) score = 60;
-  else if (ratio > 0) score = 45;
-  else score = 25;
+  const changes = quantified.filter(b => describesChange(b.text));
+  // Up to 60 points for scale in half the statements, 40 for measured
+  // changes in a quarter. These targets are editorial heuristics.
+  const score = Math.round(60 * Math.min(1, ratio / 0.5) +
+    40 * Math.min(1, changes.length / total / 0.25));
 
-  if (ratio >= 0.35) {
+  if (score >= 75) {
     findings.push({
       id: 'quant-strong-ratio',
       dimension: 'quantification',
@@ -496,8 +500,8 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
       id: 'quant-low-ratio',
       dimension: 'quantification',
       severity: ratio < 0.2 ? 'critical' : 'warning',
-      title: 'Opportunities to Quantify Results',
-      message: `Only ${Math.round(ratio * 100)}% of statements (${quantified.length}/${total}) include measurable results or scale.`,
+      title: 'Show what changed, where you have evidence',
+      message: `${quantified.length} of ${total} statements show scale or results. ${changes.length} describe a measurable change.`,
       recommendation: 'Use the Google XYZ Formula: "Accomplished [X], as measured by [Y], by doing [Z]". Never invent numbers — add genuine volumes, team sizes, latencies, or time savings you can evidence.',
     });
   }
@@ -508,8 +512,8 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
       id: `quant-sample-${i}`,
       dimension: 'quantification',
       severity: 'positive',
-      title: 'Measurable detail found',
-      message: 'Check that the figure accurately reflects your work.',
+      title: describesChange(b.text) ? 'Measured change' : 'Scale or performance figure',
+      message: 'Check the baseline, measurement method and time period. Identify test results as such.',
       evidence: b.text,
       location: b.location,
     });
@@ -536,11 +540,12 @@ function auditQuantifiedImpact(bullets: ReturnType<typeof collectEvidence>): Dim
     score,
     weight: DIMENSION_WEIGHTS.quantification,
     status: score >= 85 ? 'exceptional' : score >= 70 ? 'good' : score >= 50 ? 'needs_improvement' : 'critical',
-    summary: `${quantified.length} of ${total} statements include measurable results or scale. Project descriptions count alongside achievement bullets.`,
+    summary: `${quantified.length} of ${total} statements include measurable results or scale. ${changes.length} describe measured changes. Scale earns up to 60 points at 50% coverage, and measured changes earn up to 40 at 25% coverage.`,
     findings,
     metrics: {
       totalBullets: total,
       quantifiedBullets: quantified.length,
+      measuredChanges: changes.length,
       percentage: Math.round(ratio * 100),
     },
   };
@@ -591,18 +596,18 @@ function auditRepetitionAndWording(resume: ResumeData): DimensionAuditResult {
     }
   });
 
-  const repeatedOpeners = [...openerCounts.entries()].filter(([_, list]) => list.length >= 3);
+  const repeatedOpeners = [...openerCounts.entries()].filter(([_, list]) => list.length >= 3 || (list.length === 2 && bullets.length <= 6));
   if (repeatedOpeners.length > 0) {
-    score -= repeatedOpeners.length * 10;
+    score -= repeatedOpeners.reduce((sum, [, list]) => sum + Math.round(25 * (list.length - 1) / bullets.length) + 5, 0);
     repeatedOpeners.forEach(([verb, list]) => {
       const capitalized = verb.charAt(0).toUpperCase() + verb.slice(1);
       findings.push({
         id: `rep-opener-${verb}`,
         dimension: 'repetition',
-        severity: list.length >= 4 ? 'warning' : 'info',
+        severity: list.length >= 4 || list.length * 2 >= bullets.length ? 'warning' : 'info',
         title: `Repeated Action Verb ("${capitalized}")`,
         message: `The verb "${capitalized}" starts ${list.length} different bullets.`,
-        recommendation: `Diversify your verbs to showcase broader capability (e.g. Engineered, Spearheaded, Architected, Streamlined, Orchestrated).`,
+        recommendation: `Lead with the specific action you took. For training, describe a task you performed rather than simply saying you completed it.`,
         evidence: list.slice(0, 3).map((b) => `• "${b.text.slice(0, 60)}…"`).join('\n'),
       });
     });
@@ -676,8 +681,8 @@ function auditRepetitionAndWording(resume: ResumeData): DimensionAuditResult {
     weight: DIMENSION_WEIGHTS.repetition,
     status: score >= 85 ? 'exceptional' : score >= 70 ? 'good' : score >= 50 ? 'needs_improvement' : 'critical',
     summary:
-      score >= 80
-        ? 'Crisp, diverse phrasing with excellent vocabulary variety.'
+      score >= 80 && !repeatedOpeners.length && !duplicates.length
+        ? 'No repeated openings or duplicated statements flagged.'
         : 'Opportunities to reduce repetition and replace generic phrases with substantive action.',
     findings,
     metrics: {
@@ -1346,6 +1351,45 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
     });
   });
 
+  const hidden = new Set(resume.hiddenSections || []);
+  const evidence = collectEvidence(resume, true);
+  const work = evidence.filter(e => e.id.startsWith('exp_'));
+  const training = work.filter(({text}) =>
+    /^(?:completed|attended|participated in|learned|studied|trained in|applied)\b/i.test(text) &&
+    /\b(?:internships?|training|certifications?|courses?|exercises?|workshops?|modules?)\b/i.test(text) &&
+    !describesChange(text));
+  if (training.length) {
+    score -= Math.round(40 * training.length / work.length);
+    findings.push({
+      id:'rec-training', dimension:'recruiter', severity:'warning',
+      title:'Show what you produced during training',
+      message: `${training.length} of ${work.length} experience bullets focus on attendance, credentials or exercises.`,
+      evidence:training[0].text, location:training[0].location,
+      recommendation:'Describe your task, the method you used and the result. A concrete qualitative outcome is useful too.',
+    });
+  }
+
+  const projects = hidden.has('projects') ? [] : resume.projects || [];
+  const portfolio = !hidden.has('summary') && resume.summary?.match(/\b(?:portfolio of|built|developed|created|delivered)\s+(\d+)\s+(?:[\w-]+\s+){0,4}(projects|systems|applications|apps)\b/i);
+  if (portfolio && projects.length && Number(portfolio[1]) > projects.length &&
+      !/\b(?:selected|examples|including|highlights)\b/i.test(resume.summary || '')) {
+    findings.push({
+      id:'rec-portfolio', dimension:'recruiter', severity:'warning',
+      title:'Clarify the portfolio count',
+      message: 'The summary mentions ' + portfolio[1] + ' ' + portfolio[2] + ', while ' + projects.length + ' projects are listed. This may be an intentional selection.',
+      recommendation:'Identify these as selected examples or link to the full portfolio. Check the total before sending.',
+    });
+  }
+  const figures = evidence.filter(b => hasImpactMetric(b.text) &&
+    /%|\b\d+\s*ms\b|\bdaily\b/i.test(b.text) &&
+    !/\b(?:baseline|benchmark(?:ed|s)?|measured|tested|simulated|production|logs|pilot|survey|from\s+\d)\b/i.test(b.text));
+  if (figures.length) findings.push({
+    id:'rec-figures', dimension:'recruiter', severity:'info', title:'Check the basis for performance figures',
+    message:'Curevo cannot verify these numbers. Explain how you measured them, including the baseline or test conditions.',
+    evidence:figures[0].text, location:figures[0].location,
+    recommendation:'Specify the test environment or measurement period when relevant.',
+  });
+
   // Explicit Non-Discriminatory Clean Confirmation:
   // Guarantees and communicates that employment gaps, age, graduation dates,
   // gender, nationality, or parental leave are never flagged or penalized.
@@ -1367,8 +1411,8 @@ function auditRecruiterFlags(resume: ResumeData): DimensionAuditResult {
     status: score >= 85 ? 'exceptional' : score >= 70 ? 'good' : score >= 50 ? 'needs_improvement' : 'critical',
     summary:
       score >= 85
-        ? 'High recruiter review readiness with clear chronology and credible claims.'
-        : 'A few chronological or title clarity flags should be resolved before recruiter review.',
+        ? 'No major experience issues detected by the automated checks.'
+        : 'Review the experience and evidence suggestions below.',
     findings,
   };
 }
@@ -1520,7 +1564,7 @@ export function runAdvancedAtsAudit(resume: ResumeData, ctx?: AuditContext): Adv
   else if (overallScore >= 55) rating = 'moderate';
   else rating = 'needs_work';
 
-  const summary = 'Curevo combines nine weighted checks. This score estimates CV readiness and does not predict an employer’s decision.';
+  const summary = 'This estimate combines nine CV checks. It cannot verify claims or predict hiring decisions. Use Job Match with a job description to assess role fit.';
 
   const bullets = collectEvidence(resume);
   const quantifiedBullets = evidence.filter((b) => hasImpactMetric(b.text)).length;

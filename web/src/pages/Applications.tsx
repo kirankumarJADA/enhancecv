@@ -61,7 +61,9 @@ export default function Applications() {
   };
 
   useEffect(() => {
-    loadData();
+    const saved = getApplications();
+    setApplications(saved);
+    if (saved.length) setActiveMobileStage(saved[0].status);
   }, []);
 
   const triggerToast = (msg: string) => {
@@ -105,16 +107,16 @@ export default function Applications() {
   // Handle stage change
   const handleStageChange = (id: string, newStage: ApplicationStage) => {
     const success = updateApplicationStatus(id, newStage);
-    if (success) {
-      loadData();
-      triggerToast(`Moved application to ${newStage}`);
-    }
+    if (!success) return triggerToast('Could not update this application. Check browser storage.');
+    setActiveMobileStage(newStage);
+    loadData();
+    triggerToast(`Moved application to ${newStage}`);
   };
 
   // Handle delete
   const handleDelete = (id: string, role: string) => {
     if (window.confirm(`Delete application for "${role}"?`)) {
-      deleteApplication(id);
+      if (!deleteApplication(id)) return triggerToast('Could not remove the application.');
       loadData();
       triggerToast('Application removed');
     }
@@ -172,7 +174,8 @@ export default function Applications() {
         notes: formNotes.trim(),
         updated_at: now,
       };
-      saveApplication(updated);
+      if (!saveApplication(updated)) return triggerToast('Could not save the application. Check browser storage.');
+      setActiveMobileStage(formStatus);
       setEditingApp(null);
       triggerToast(`Updated "${updated.role}" application!`);
     } else {
@@ -190,7 +193,8 @@ export default function Applications() {
         created_at: now,
         updated_at: now,
       };
-      saveApplication(newApp);
+      if (!saveApplication(newApp)) return triggerToast('Could not save the application. Check browser storage.');
+      setActiveMobileStage(formStatus);
       setIsCreating(false);
       triggerToast(`Added "${newApp.role}" to your tracker!`);
     }
@@ -202,14 +206,7 @@ export default function Applications() {
     const text = `${app.role} at ${app.company}\nLocation: ${app.location}\n${app.notes ? `Notes:\n${app.notes}\n` : ''}${
       app.job_description ? `Description:\n${app.job_description}` : ''
     }`;
-    try {
-      sessionStorage.setItem('curevo_prefilled_jd', text);
-      sessionStorage.setItem('curevo_prefilled_role', app.role);
-      sessionStorage.setItem('curevo_prefilled_company', app.company);
-    } catch {
-      // ignore
-    }
-    navigate('/builder?mode=improve');
+    navigate('/builder?mode=improve', {state:{targetJob:{text,role:app.role,company:app.company}}});
   };
 
   return (
@@ -507,7 +504,7 @@ export default function Applications() {
                       <p className="mt-2 text-xs text-ink-600 bg-ink-50 p-2 rounded">{app.notes}</p>
                     )}
 
-                    <div className="mt-3 pt-3 border-t border-ink-100 flex items-center justify-between">
+                    <div className="mt-3 pt-3 border-t border-ink-100 flex flex-wrap gap-2 items-center justify-between">
                       <select
                         value={app.status}
                         onChange={(e) => handleStageChange(app.id, e.target.value as ApplicationStage)}

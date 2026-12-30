@@ -25,7 +25,7 @@ import {
   type SavedJob,
 } from '../lib/jobStorage';
 import { loadActiveDraftResume } from '../lib/jobStorage';
-import { getSampleCv } from '../data/sampleCv';
+
 import type { ResumeData, MatchAnalysis, JobAnalysis } from '../types';
 
 type Tab = 'browse' | 'saved' | 'import';
@@ -49,7 +49,7 @@ export default function Jobs() {
 
   // Active CV & Matching state
   const [activeResume, setActiveResume] = useState<ResumeData | null>(null);
-  const [activeResumeTitle, setActiveResumeTitle] = useState('Sample Engineering CV');
+  const [activeResumeTitle, setActiveResumeTitle] = useState('No saved CV');
   const [matchingJobId, setMatchingJobId] = useState<string | null>(null);
   const [matchResults, setMatchResults] = useState<Record<string, { score: number; matched: string[]; missing: string[] }>>({});
 
@@ -66,21 +66,11 @@ export default function Jobs() {
   const [importRemote, setImportRemote] = useState<'remote' | 'hybrid' | 'on-site'>('remote');
   const [importDescription, setImportDescription] = useState('');
 
-  // Load Active Resume from Draft or Sample CV
   useEffect(() => {
-    try {
-      const activeDraft = loadActiveDraftResume();
-      if (activeDraft && activeDraft.resume) {
-        setActiveResume(activeDraft.resume);
-        setActiveResumeTitle(`${activeDraft.name} (${activeDraft.role})`);
-      } else {
-        const sample = getSampleCv();
-        setActiveResume(sample);
-        setActiveResumeTitle('Aarav Sharma (Sample Senior Cloud CV)');
-      }
-    } catch {
-      setActiveResume(getSampleCv());
-      setActiveResumeTitle('Sample Engineering CV');
+    const draft = loadActiveDraftResume();
+    if (draft) {
+      setActiveResume(draft.resume);
+      setActiveResumeTitle(draft.name + ' (' + draft.role + ')');
     }
   }, []);
 
@@ -179,7 +169,7 @@ export default function Jobs() {
 
   // Match Job against Active Resume via /api/public/match
   const handleMatchWithResume = async (job: CuratedJob | SavedJob) => {
-    if (!activeResume) return;
+    if (!activeResume) { triggerToast('Create or upload a CV before matching jobs.'); return; }
     setMatchingJobId(job.id);
     try {
       const jobText = `${job.title} at ${job.company}\n\n${job.description}\n\nRequirements:\n${job.requirements}`;
@@ -213,19 +203,7 @@ export default function Jobs() {
         triggerToast(`Match computed: ${score}% fit for ${job.title}!`);
       }
     } catch (err) {
-      console.warn('Matching fallback:', err);
-      // Client-side quick keyword match fallback if offline
-      const resumeText = JSON.stringify(activeResume).toLowerCase();
-      const tech = job.technologies || [];
-      const matched = tech.filter((t) => resumeText.includes(t.toLowerCase()));
-      const missing = tech.filter((t) => !resumeText.includes(t.toLowerCase()));
-      const score = tech.length ? Math.round((matched.length / tech.length) * 100) : 70;
-
-      setMatchResults((prev) => ({
-        ...prev,
-        [job.id]: { score, matched, missing },
-      }));
-      triggerToast(`Offline match evaluated: ${score}% match`);
+      triggerToast('Match unavailable. Please retry when connected.');
     } finally {
       setMatchingJobId(null);
     }
@@ -255,15 +233,17 @@ export default function Jobs() {
   // Track in Kanban Application Board
   const handleTrackApplication = (job: CuratedJob | SavedJob) => {
     const match = matchResults[job.id];
-    const app = createApplicationFromJob(
-      {
-        ...job,
-        match_score: match ? match.score : (job as SavedJob).match_score ?? null,
-        saved_at: new Date().toISOString(),
-      },
-      'SAVED'
-    );
-    triggerToast(`Added "${app.role}" to your Application Tracker!`);
+    try {
+      const app = createApplicationFromJob(
+        {
+          ...job,
+          match_score: match ? match.score : (job as SavedJob).match_score ?? null,
+          saved_at: new Date().toISOString(),
+        },
+        'SAVED'
+      );
+      triggerToast(`Added "${app.role}" to your Application Tracker!`);
+    } catch { triggerToast("Could not save the application. Check browser storage."); }
   };
 
   // Prepare Interview for this Job
@@ -275,14 +255,7 @@ export default function Jobs() {
   // Tailor Resume for this Job
   const handleTailorForJob = (job: CuratedJob | SavedJob) => {
     const fullText = `${job.title} at ${job.company}\n\nOverview:\n${job.description}\n\nRequirements:\n${job.requirements}`;
-    try {
-      sessionStorage.setItem('curevo_prefilled_jd', fullText);
-      sessionStorage.setItem('curevo_prefilled_role', job.title);
-      sessionStorage.setItem('curevo_prefilled_company', job.company);
-    } catch {
-      // ignore storage errors
-    }
-    navigate('/builder?mode=improve');
+    navigate('/builder?mode=improve', {state:{targetJob:{text:fullText,role:job.title,company:job.company}}});
   };
 
   // Custom Job Import Submission
@@ -343,7 +316,7 @@ export default function Jobs() {
           <div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">Find jobs</h1>
             <p className="mt-1 text-sm text-ink-300">
-              Matching jobs to <strong className="text-white">{activeResumeTitle}</strong>.
+              {activeResume ? <>Matching jobs to <strong className="text-white">{activeResumeTitle}</strong>.</> : 'Create or upload a CV to compare it with jobs.'}
             </p>
           </div>
 
@@ -352,7 +325,7 @@ export default function Jobs() {
               to="/builder"
               className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition border border-white/20"
             >
-              Edit Active Resume
+              {activeResume ? 'Edit active CV' : 'Add a CV'}
             </Link>
             <Link
               to="/applications"

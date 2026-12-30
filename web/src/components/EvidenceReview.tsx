@@ -76,7 +76,8 @@ export function EvidenceReview({ audit, resume, onRevise, busy }: ReviewProps) {
           </summary>
           <p className="mt-3 text-slate-600">
             Examples from your CV are shown below. A number can describe scale
-            or impact. Only add figures you can verify.
+            or impact. Check the baseline and measurement period. Label test
+            results clearly and only include figures you can verify.
           </p>
           {results.map((item) => {
             const text = item.evidence!;
@@ -89,7 +90,7 @@ export function EvidenceReview({ audit, resume, onRevise, busy }: ReviewProps) {
                 <h4 className="font-bold text-slate-800">{item.location}</h4>
                 <p className="my-1 text-xs text-slate-600">
                   {item.severity === 'positive'
-                    ? 'Measurable detail found'
+                    ? item.title
                     : 'What changed as a result of this work?'}
                 </p>
                 {editing === item.id && editable ? (

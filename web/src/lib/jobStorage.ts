@@ -1,3 +1,4 @@
+import { loadDraft } from './draftStorage';
 // Curevo AI — Local Job & Application Storage Manager (Phase 9E)
 //
 // 100% Client-Side Persistence via localStorage.
@@ -258,7 +259,7 @@ export function createApplicationFromJob(
     created_at: now,
     updated_at: now,
   };
-  saveApplication(app);
+  if (!saveApplication(app)) throw new Error('Application could not be saved');
   return app;
 }
 
@@ -340,21 +341,9 @@ export function exportApplicationsJson(): void {
 }
 
 export function loadActiveDraftResume(): { resume: ResumeData; name: string; role: string } | null {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
-  try {
-    const raw =
-      window.localStorage.getItem('curevo_builder_draft_v1_anonymous') ||
-      window.localStorage.getItem('curevo_builder_draft_v1');
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const resume = parsed.resume || parsed.data?.resume;
-    if (resume && typeof resume === 'object') {
-      const name = resume.personal?.fullName || 'Active Draft CV';
-      const role = resume.personal?.headline || parsed.activeTargetRole || 'Software Professional';
-      return { resume: resume as ResumeData, name, role };
-    }
-  } catch {
-    // ignore
-  }
-  return null;
+  const draft = loadDraft();
+  const resume = draft?.resume;
+  if (!resume || draft.isSampleCv) return null;
+  return {resume, name: resume.personal.fullName || 'Active draft',
+    role: resume.personal.headline || draft.activeTargetRole || 'CV'};
 }

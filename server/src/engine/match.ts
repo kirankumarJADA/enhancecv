@@ -122,6 +122,29 @@ function findMatchingSections(req: string, sections: SectionRef[]): string[] {
   return [...new Set(matched)];
 }
 
+// Match degree abbreviations and the requested subject within the same entry.
+function educationMatch(req: string, sections: SectionRef[]) {
+  const levels = [
+    /\b(?:bachelor(?:['’]?s)?|b\.?sc|b\.?eng|b\.?tech|b\.?a|b\.?s)\b/i,
+    /\b(?:master(?:['’]?s)?|m\.?sc|m\.?eng|m\.?tech|m\.?a|m\.?s|mba)\b/i,
+    /\b(?:ph\.?d|doctorate|doctoral)\b/i,
+  ];
+  const level = levels.find(pattern=>pattern.test(req));
+  if (!level) return;
+  const subject = req.match(/\bin\s+(.+?)(?:\s+or\s+|[,.;]|$)/i)?.[1];
+  const entries = sections.filter(section=>section.type==='education' && level.test(section.name));
+  const hit = entries.find(entry=>!subject || entry.text.toLowerCase().includes(subject.toLowerCase()));
+  const entry = hit || entries[0];
+  if (!entry) return;
+  return {
+    status: hit ? 'matched' as const : 'partial' as const,
+    evidenceNote: hit ? 'Degree wording matches the education entry.' : 'Degree level found. Check the field of study.',
+    section: entry.name,
+    provenance: 'source_cv' as const,
+    actionableAdvice: 'Check the employer’s subject and equivalency requirements.',
+  };
+}
+
 /** Match one requirement (skill or phrase) against the master CV. */
 function classifyRequirement(
   requirement: string,
@@ -130,6 +153,11 @@ function classifyRequirement(
 ): { status: MatchStatus; evidenceNote: string; section?: string; actionableAdvice?: string; provenance: EvidenceProvenance } {
   const req = requirement.trim();
   if (!req) return { status: 'unknown', evidenceNote: 'Empty requirement', provenance: 'unsupported' };
+
+  if (type === 'education') {
+    const degree = educationMatch(req, evidence.sections);
+    if (degree) return degree;
+  }
 
   let status: MatchStatus = 'unknown';
   let evidenceNote = '';
@@ -252,12 +280,12 @@ function coverage(skills: string[], evidence: MasterEvidenceResult): {
     // 'unknown' counts as partial for coverage purposes
     else partial.push(s);
   }
-  const percent = skills.length === 0 ? 100 : Math.round(((matched.length + partial.length * 0.5) / skills.length) * 100);
+  const percent = skills.length === 0 ? 0 : Math.round(((matched.length + partial.length * 0.5) / skills.length) * 100);
   return { matched, partial, missing, percent };
 }
 
 function overlapScore(jdPhrases: string[], cvText: string): number {
-  if (jdPhrases.length === 0) return 70; // nothing to compare — neutral-positive
+  if (jdPhrases.length === 0) return 0;
   let credits = 0;
   for (const phrase of jdPhrases) {
     const tokens = toWords(phrase).filter((w) => w.length > 3);
@@ -311,21 +339,21 @@ export function computeJobMatch(master: ResumeData, job: JobAnalysis): MatchAnal
   const experienceSkillHits = job.requiredSkills.filter(
     (s) => countSkillOccurrences(bulletAndProjectText, s) > 0
   ).length;
-  const experienceBase = job.requiredSkills.length === 0 ? 70 : (experienceSkillHits / job.requiredSkills.length) * 100;
+  const experienceBase = job.requiredSkills.length === 0 ? 0 : (experienceSkillHits / job.requiredSkills.length) * 100;
   const titleTokens = toWords(job.title).filter((w) => !['the', 'a', 'an', 'of', 'and', 'senior', 'junior', 'lead', 'staff', 'principal'].includes(w));
   const ownTitles = `${master.personal.headline || ''} ${master.experience.map((e) => e.title).join(' ')}`.toLowerCase();
   const titleOverlap = titleTokens.length === 0
-    ? 0.5
+    ? 0
     : titleTokens.filter((t) => ownTitles.includes(t)).length / titleTokens.length;
-  let experienceScore = Math.min(100, Math.round(experienceBase * 0.75 + titleOverlap * 25));
+  const experienceScore = Math.round(!job.requiredSkills.length ? titleOverlap * 100 :
+    !titleTokens.length ? experienceBase : experienceBase * 0.75 + titleOverlap * 25);
 
   // Project relevance
   const projectText = master.projects
     .map((p) => `${p.name} ${p.description || ''} ${(p.tech || []).join(' ')} ${p.bullets.join(' ')}`)
     .join('\n');
-  const projectScore = master.projects.length === 0
-    ? 60
-    : Math.min(100, overlapScore(job.requiredSkills, projectText) + (findSkillsInText(projectText).length > 0 ? 10 : 0));
+  const projectHits = job.requiredSkills.filter(s => countSkillOccurrences(projectText, s) > 0);
+  const projectScore = Math.round(100 * projectHits.length / Math.max(1, job.requiredSkills.length));
 
   // Keyword coverage
   const cvTokens = new Set(toWords(evidence.fullText));
@@ -338,19 +366,15 @@ export function computeJobMatch(master: ResumeData, job: JobAnalysis): MatchAnal
     else kwMissing.push(k);
   }
   const keywordPercent = job.keywords.length === 0
-    ? 100
+    ? 0
     : Math.round((kwMatched.length / Math.max(1, kwMatched.length + kwMissing.length)) * 100);
 
   // Education alignment
-  const eduScore = job.educationRequirements.length === 0
-    ? 80
-    : classifyRequirement(job.educationRequirements[0], evidence).status === 'matched'
-      ? 100
-      : classifyRequirement(job.educationRequirements[0], evidence).status === 'partial'
-        ? 60
-        : 30;
+  const education = items.filter(i => i.type === 'education');
+  const eduScore = Math.round(education.reduce((sum, item) =>
+    sum + (item.status === 'matched' ? 100 : item.status === 'partial' ? 50 : 0), 0) / Math.max(1, education.length));
 
-  const breakdown: ScoreComponent[] = [
+  const components: ScoreComponent[] = [
     {
       key: 'requiredSkills',
       label: 'Required skill coverage',
@@ -379,7 +403,7 @@ export function computeJobMatch(master: ResumeData, job: JobAnalysis): MatchAnal
       label: 'Experience relevance',
       score: experienceScore,
       weight: 15,
-      detail: `${experienceSkillHits} of ${job.requiredSkills.length} required skills are evidenced inside your work experience.`,
+      detail: job.requiredSkills.length ? `${experienceSkillHits} of ${job.requiredSkills.length} required skills appear in work or projects.` : 'Based on role title overlap only.',
     },
     {
       key: 'projects',
@@ -404,10 +428,27 @@ export function computeJobMatch(master: ResumeData, job: JobAnalysis): MatchAnal
     },
   ];
 
-  const score = Math.min(
-    100,
-    Math.max(0, Math.round(breakdown.reduce((sum, b) => sum + (b.score * b.weight) / 100, 0)))
-  );
+  // Reallocate weight only to criteria for which a comparison is possible.
+  const available: Record<string, number> = {
+    requiredSkills: job.requiredSkills.length,
+    preferredSkills: job.preferredSkills.length,
+    responsibilities: job.responsibilities.length,
+    experience: job.requiredSkills.length || titleTokens.length,
+    projects: master.projects.length && job.requiredSkills.length,
+    keywords: kwMatched.length + kwMissing.length,
+    education: education.length,
+  };
+  const breakdown = components.filter(c => available[c.key]);
+  const totalWeight = breakdown.reduce((sum,b) => sum + b.weight, 0);
+  let cumulative = 0;
+  let allocated = 0;
+  for (const component of breakdown) {
+    cumulative += component.weight;
+    const boundary = Math.round(cumulative * 100 / totalWeight);
+    component.weight = boundary - allocated;
+    allocated = boundary;
+  }
+  const score = Math.round(breakdown.reduce((sum,b) => sum + b.score * b.weight, 0) / 100);
 
   // Keep only required/preferred skill items in the top-level arrays
   const reqItems: MatchItem[] = items.filter((i) => i.type === 'required' || i.type === 'preferred');

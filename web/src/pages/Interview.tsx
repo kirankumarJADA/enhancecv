@@ -1,3 +1,4 @@
+import { loadActiveDraftResume } from '../lib/jobStorage';
 // Curevo AI — AI Interview Preparation & Mock Interview Coach (Phase 9F)
 //
 // 100% Public, anonymous, zero-auth, truth-grounded interview workspace.
@@ -71,23 +72,7 @@ export default function Interview() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Load draft resume on mount
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.localStorage) return;
-    try {
-      const raw =
-        window.localStorage.getItem('curevo_builder_draft_v1_anonymous') ||
-        window.localStorage.getItem('curevo_builder_draft_v1');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.resume && Array.isArray(parsed.resume.experience) && parsed.resume.experience.length > 0) {
-          setActiveResume(parsed.resume);
-        }
-      }
-    } catch {
-      // ignore parsing errors
-    }
-  }, []);
+  useEffect(() => { setActiveResume(loadActiveDraftResume()?.resume ?? null); }, []);
 
   // Update URL search param on tab change
   const handleTabChange = (tab: Tab) => {
@@ -266,7 +251,7 @@ function PrepareTab({
 
       setQuestions(res.questions || []);
       setStudyPlan(res.studyPlan || []);
-      showToast(`Generated ${res.questions?.length || 0} role-tailored interview questions.`);
+      showToast(res.isFallback ? 'Practice prompts generated from a template.' : 'Interview questions generated.');
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Failed to generate interview preparation package.';
       setError(msg);
@@ -1078,8 +1063,8 @@ function MockInterviewTab({
   const [stage, setStage] = useState<'config' | 'active' | 'finished'>('config');
 
   // Config
-  const [role, setRole] = useState(searchParams.get('role') || 'Software Engineer');
-  const [company, setCompany] = useState(searchParams.get('company') || 'Technology Co.');
+  const [role, setRole] = useState(searchParams.get('role') || '');
+  const [company, setCompany] = useState(searchParams.get('company') || '');
   const [difficulty, setDifficulty] = useState<'entry' | 'mid' | 'senior' | 'lead'>('senior');
   const [totalQuestionsCount, setTotalQuestionsCount] = useState<number>(3);
 
@@ -1159,35 +1144,16 @@ function MockInterviewTab({
 
   // Start Simulation
   const handleStartInterview = async () => {
-    // Generate starter questions based on role & difficulty
+    const target = role.trim() || 'this position';
     const starterQuestions = [
-      {
-        id: 'mock_q1',
-        category: 'TECHNICAL',
-        question: `Walk me through how you would architect a critical feature for a ${role} role, and what technical trade-offs you would make.`,
-      },
-      {
-        id: 'mock_q2',
-        category: 'BEHAVIOURAL',
-        question: `Describe a situation where a project deadline was at risk. How did you prioritize tasks and communicate with stakeholders?`,
-      },
-      {
-        id: 'mock_q3',
-        category: 'SITUATIONAL',
-        question: `Imagine you uncover a severe security vulnerability or data inconsistency in production. What are your immediate first three steps?`,
-      },
-      {
-        id: 'mock_q4',
-        category: 'LEADERSHIP',
-        question: `How do you mentor more junior engineers or advocate for best practices across cross-functional teams?`,
-      },
-      {
-        id: 'mock_q5',
-        category: 'HR',
-        question: `What excites you most about working at ${company}, and where do you want your engineering career to head over the next two years?`,
-      },
+      {id:'mock_q1', category:'BEHAVIOURAL', question: `Which project or responsibility best prepares you for ${target}? What did you personally contribute?`},
+      {id:'mock_q2', category:'BEHAVIOURAL', question:'Describe a time you had competing deadlines. How did you choose what to do first?'},
+      {id:'mock_q3', category:'SITUATIONAL', question:`In ${target}, how would you respond if a customer or colleague challenged the quality of your work?`},
+      {id:'mock_q4', category:'LEADERSHIP', question:'Tell me about a time you helped a colleague improve a process. What changed?'},
+      {id:'mock_q5', category:'HR', question:`Why are you interested in ${company.trim() || 'this organisation'}, and what would you focus on in your first month?`},
     ].slice(0, totalQuestionsCount);
 
+    setFinalReport(null);
     setScheduledQuestions(starterQuestions);
     setActiveQuestionIndex(0);
     setAnswersLog([]);
@@ -1256,6 +1222,11 @@ function MockInterviewTab({
     setIsSpeakingQuestion(false);
     transcriberInstance?.stop();
     setIsRecordingAnswer(false);
+    if (!answersLog.length) {
+      setStage('config');
+      showToast('Interview ended without submitted answers. No report was generated.');
+      return;
+    }
     setIsGeneratingFinal(true);
     setStage('finished');
 
@@ -1268,7 +1239,7 @@ function MockInterviewTab({
       }));
 
       const res = await api.post<{ ok: boolean } & FinalMockReportResult>('/public/interview/mock-final', {
-        questionsAndAnswers: payload.length ? payload : [{ question: 'Sample question', answer: 'Sample answer' }],
+        questionsAndAnswers: payload,
         difficulty,
         resume: activeResume || undefined,
       });
@@ -1400,7 +1371,7 @@ function MockInterviewTab({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleFinishInterview}
+                disabled={isSubmitting} onClick={handleFinishInterview}
                 className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
               >
                 Finish Early
@@ -1604,7 +1575,7 @@ function MockInterviewTab({
                         : 'bg-rose-100 text-rose-800'
                     }`}
                   >
-                    {finalReport.overallRating.replace('_', ' ')}
+                    {finalReport.isFallback ? 'Practice summary' : finalReport.overallRating.replace('_', ' ')}
                   </span>
                 </div>
               </div>

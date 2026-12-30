@@ -4,7 +4,7 @@ import { Undo2, Redo2, FilePenLine, ScanLine, WandSparkles, CloudUpload } from '
 import ResumeProgress from '../components/ResumeProgress';
 import { improvementError } from '../lib/improvementError';
 import { useState, useRef, useEffect, FormEvent, DragEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api, downloadPdfBlob } from '../api';
 import { Logo, ScoreRing, ScoreBar, Spinner } from '../components/ui';
 import ResumePreview from '../components/ResumePreview';
@@ -316,6 +316,8 @@ const TEMPLATES = [
 
 export default function PublicBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const incomingJob = useLocation().state?.targetJob;
+  const requestedTemplate = TEMPLATES.find(t => t.id === searchParams.get('template'))?.id;
   const initialModeParam = searchParams.get('mode');
   const [mode, setMode] = useState<Mode>(initialModeParam === 'create' ? 'create' : initialModeParam === 'ats' ? 'ats' : 'improve');
   const [step, setStep] = useState<Step>('idle');
@@ -357,7 +359,7 @@ export default function PublicBuilder() {
   const [ats, setAts] = useState<ATSAnalysis | null>(null);
   const [truth, setTruth] = useState<TruthReport | null>(null);
   const [changeLog, setChangeLog] = useState<ChangeLogEntry[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>(() => TEMPLATES.find(t => t.id === searchParams.get('template'))?.id ?? 'classic');
+  const [selectedTemplate, setSelectedTemplate] = useState<string>(requestedTemplate ?? 'classic');
   const [selectedMarginDensity, setSelectedMarginDensity] = useState<'compact' | 'normal' | 'spacious'>('normal');
   const [selectedPageSize, setSelectedPageSize] = useState<PageSize>('A4');
   const [previewScale, setPreviewScale] = useState<number>(1);
@@ -485,6 +487,7 @@ export default function PublicBuilder() {
     stack.current = normalizeResume(draft);
     setResume(stack.current);
     setAts(null);
+    setMatch(null);
   };
 
   const restoreEdit = (direction: 'past' | 'future') => {
@@ -496,6 +499,7 @@ export default function PublicBuilder() {
     stack.current = next;
     setResume(next);
     setAts(null);
+    setMatch(null);
   };
 
   // Re-check ATS Audit in real-time without resetting state
@@ -527,11 +531,11 @@ export default function PublicBuilder() {
         resume: cv,
         jobText: text.trim(),
       });
-      if (res.match) {
+      if (res.match && history.current.current === cv) {
         setMatch(res.match);
       }
     } catch (err) {
-      console.error('Failed to recheck job match:', err);
+      setErrorMessage('Could not refresh the job comparison. Please try again.');
     } finally {
       setIsMatching(false);
     }
@@ -552,7 +556,7 @@ export default function PublicBuilder() {
         resume,
         jobText: jdString.trim(),
       });
-      if (res.match) {
+      if (res.match && history.current.current === resume) {
         setMatch(res.match);
         setActiveJobText(jdString.trim());
         if (roleString?.trim()) setActiveTargetRole(roleString.trim());
@@ -560,7 +564,7 @@ export default function PublicBuilder() {
         setShowSwitchJd(false);
       }
     } catch (err) {
-      console.error('Failed to analyze job match:', err);
+      setErrorMessage('Could not compare this job. Please check the description and retry.');
     } finally {
       setIsMatching(false);
     }
@@ -940,7 +944,7 @@ export default function PublicBuilder() {
         setStep(draft.step);
         setMode(draft.mode);
         setActiveTab(urlMode === 'ats' ? 'ats' : draft.activeTab);
-        setSelectedTemplate(draft.selectedTemplate || 'classic');
+        setSelectedTemplate(requestedTemplate || draft.selectedTemplate || 'classic');
         setSelectedMarginDensity(draft.selectedMarginDensity || 'normal');
         setSelectedPageSize(draft.selectedPageSize || 'A4');
         setActiveJobText(draft.activeJobText || '');
@@ -958,7 +962,7 @@ export default function PublicBuilder() {
         setSaveStatus('saved');
         setRestoredDraftToast(userId ? `Restored your draft (${user?.email || 'account'}).` : 'Restored your draft from this browser.');
       } else if (draft.createForm) {
-        setSelectedTemplate(draft.selectedTemplate || 'classic');
+        setSelectedTemplate(requestedTemplate || draft.selectedTemplate || 'classic');
         setMode('create');
         setFullName(draft.createForm.fullName || '');
         setEmail(draft.createForm.email || '');
@@ -985,6 +989,31 @@ export default function PublicBuilder() {
 
     setIsHydrated(true);
   }, [userId]);
+
+  // Navigation state keeps job details out of URLs and persistent cross-tool storage.
+  const appliedJob = useRef<unknown>(null);
+  useEffect(() => {
+    if (!isHydrated || !incomingJob || appliedJob.current === incomingJob ||
+        typeof incomingJob.text !== 'string' || !incomingJob.text.trim()) return;
+    appliedJob.current = incomingJob;
+    const {text, role, company} = incomingJob;
+    setJobText(text);
+    setTargetRole(role || '');
+    setShowJobAccordion(true);
+    setTailorJobText(text);
+    setTailorTargetRole(role || '');
+    if (!coverLetter) {
+      setCoverJdText(text);
+      setCoverRole(role || '');
+      setCoverCompany(company || '');
+    }
+    if (resume) {
+      setMatch(null);
+      setActiveJobText(text);
+      setActiveTargetRole(role || '');
+      setShowTailorModal(true);
+    }
+  }, [isHydrated, incomingJob, resume, coverLetter]);
 
   // Sync mode if query parameter changes after hydration
   useEffect(() => {
@@ -2019,7 +2048,7 @@ export default function PublicBuilder() {
             <div className="studio-modes" role="group" aria-label="Choose a CV tool">
               {([['create','Create',FilePenLine],['improve','Improve',WandSparkles],['ats','ATS check',ScanLine]] as const).map(([id,label,Icon]) =>
                 <button key={id} aria-pressed={mode === id} onClick={() => {
-                  setMode(id); setErrorMessage(null); setErrorDetails(null); setSelectedFileName(null);
+                  setMode(id); setSearchParams({mode:id}, {replace:true}); setErrorMessage(null); setErrorDetails(null); setSelectedFileName(null);
                 }}><Icon size={17}/>{label}</button>
               )}
             </div>
@@ -2870,7 +2899,7 @@ export default function PublicBuilder() {
                   <button
                     type="button"
                     onClick={() => {
-                      setTailorTargetRole(resume.personal.headline || '');
+                      setTailorTargetRole(activeTargetRole || resume.personal.headline || '');
                       setTailorError(null);
                       setShowTailorModal(true);
                     }}

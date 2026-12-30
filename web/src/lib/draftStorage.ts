@@ -31,6 +31,8 @@ export const ANONYMOUS_DRAFT_KEY = 'curevo_builder_draft_v1_anonymous';
 export const LEGACY_DRAFT_KEY = 'curevo_builder_draft_v1';
 export const DRAFT_STORAGE_KEY = ANONYMOUS_DRAFT_KEY;
 export const CURRENT_DRAFT_VERSION = 1;
+// Invalidate only derived results when the scoring rubric changes.
+const SCORING_VERSION = 2;
 
 /**
  * Returns the scoped localStorage key for a given user account or anonymous session.
@@ -100,6 +102,7 @@ export interface CreateFormDraft {
 
 export interface BuilderDraft {
   version: typeof CURRENT_DRAFT_VERSION;
+  scoringVersion?: number;
   savedAt: number; // Unix timestamp in ms
   seq: number;     // Monotonic sequence number to prevent out-of-order writes
   ownerId?: string; // Optional user account ID for multi-user isolation
@@ -289,10 +292,11 @@ export function validateDraft(raw: unknown): BuilderDraft | null {
     activeTargetRole: String(d.activeTargetRole || '').slice(0, 150),
     isSampleCv: Boolean(d.isSampleCv),
     resume,
-    ats: d.ats && typeof d.ats === 'object' ? d.ats : null,
+    scoringVersion: SCORING_VERSION,
+    ats: d.scoringVersion === SCORING_VERSION && d.ats && typeof d.ats === 'object' ? d.ats : null,
     truth: d.truth && typeof d.truth === 'object' ? d.truth : null,
     changeLog: Array.isArray(d.changeLog) ? d.changeLog : [],
-    match: d.match && typeof d.match === 'object' ? d.match : null,
+    match: d.scoringVersion === SCORING_VERSION && d.match && typeof d.match === 'object' ? d.match : null,
     coverLetter:
       d.coverLetter && typeof d.coverLetter === 'object' && Array.isArray(d.coverLetter.paragraphs)
         ? {
@@ -335,6 +339,7 @@ export function saveDraft(
   currentSeq++;
   const fullDraft: BuilderDraft = {
     ...draftData,
+    scoringVersion: SCORING_VERSION,
     version: CURRENT_DRAFT_VERSION,
     savedAt: timestamp,
     seq: currentSeq,

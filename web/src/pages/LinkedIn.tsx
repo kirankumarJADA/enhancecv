@@ -1,3 +1,4 @@
+import { loadActiveDraftResume } from '../lib/jobStorage';
 // Curevo AI — LinkedIn Profile Optimisation Workspace (Phase 9G)
 //
 // 100% Public, anonymous, zero-auth, truth-grounded profile optimizer.
@@ -44,7 +45,7 @@ export default function LinkedIn() {
   const [headline, setHeadline] = useState<string>('');
   const [about, setAbout] = useState<string>('');
   const [targetRole, setTargetRole] = useState<string>('');
-  const [industry, setIndustry] = useState<string>('Technology');
+  const [industry, setIndustry] = useState<string>('');
   const [skillsInput, setSkillsInput] = useState<string>('');
 
   // Execution State
@@ -65,26 +66,11 @@ export default function LinkedIn() {
       setHeadline(saved.headline || '');
       setAbout(saved.about || '');
       setTargetRole(saved.targetRole || '');
-      setIndustry(saved.industry || 'Technology');
+      setIndustry(saved.industry || '');
       setSkillsInput(saved.skills ? saved.skills.join(', ') : '');
     }
 
-    // 2. Active draft resume
-    if (typeof window !== 'undefined' && window.localStorage) {
-      try {
-        const raw =
-          localStorage.getItem('curevo_builder_draft_v1_anonymous') ||
-          localStorage.getItem('curevo_builder_draft_v1');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.resume) {
-            setActiveResume(parsed.resume);
-          }
-        }
-      } catch {
-        // ignore
-      }
-    }
+    setActiveResume(loadActiveDraftResume()?.resume ?? null);
 
     // 3. Most recent optimization run
     const history = getLinkedInHistory();
@@ -368,7 +354,10 @@ export default function LinkedIn() {
               </div>
             ) : (
               <>
-                {/* Score Summary Cards */}
+                <p className="text-sm text-slate-600">
+                  {optimization.provider === 'deterministic' ? 'Template suggestions. ' : ''}
+                  Scores reflect supplied profile details. Missing experience bullets receive no credit.
+                </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                   {[
                     { label: 'Overall', score: optimization.scores.overallScore, color: 'text-blue-600' },
@@ -582,7 +571,7 @@ export default function LinkedIn() {
                 {/* Optimized */}
                 <div className="rounded-2xl border border-blue-200 bg-blue-50/20 p-6 shadow-xs space-y-4">
                   <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800 uppercase">
-                    Optimized by Curevo AI
+                    {optimization.provider === 'deterministic' ? 'Template suggestions' : 'Optimized by Curevo AI'}
                   </span>
                   <div>
                     <div className="flex items-center justify-between mb-1">

@@ -129,7 +129,7 @@ export const AdvancedAtsAuditView: React.FC<AdvancedAtsAuditViewProps> = ({ audi
               <span className="text-base font-bold text-slate-800">
                 {audit.stats.actionVerbPercentage}%
               </span>
-              <span className="block text-[10px] text-slate-400 mt-0.5">strong openers</span>
+              <span className="block text-[10px] text-slate-400 mt-0.5">{audit.stats.actionVerbBullets} bullet openers</span>
             </div>
 
             <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-center">

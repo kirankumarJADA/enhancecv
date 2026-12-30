@@ -71,7 +71,7 @@ export const linkedinOptimizationSchema = z.object({
     recommendedAdditions: z.array(z.string().max(60)).max(10),
     topIndustryPicks: z.array(z.string().max(60)).max(8),
   }),
-  recruiterKeywords: z.array(recruiterKeywordSchema).min(3).max(12),
+  recruiterKeywords: z.array(recruiterKeywordSchema).max(12),
   unsupportedClaimsDetected: z.array(z.string()).default([]),
 });
 
@@ -171,14 +171,9 @@ export function generateDeterministicLinkedin(
   input: PublicLinkedinInput
 ): LinkedinOptimization {
   const resume = input.resume;
-  const fullName = resume?.personal.fullName || 'Professional';
-  const currentTitle =
-    input.targetRole ||
-    input.headline ||
-    resume?.experience[0]?.title ||
-    'Software Engineer & Technology Specialist';
-  const topCompany = resume?.experience[0]?.company || 'Technology Systems';
-  const industry = input.industry || 'Technology & Software';
+  const currentTitle = input.targetRole || input.headline || resume?.personal.headline || resume?.experience[0]?.title;
+  const focus = currentTitle || 'Career interests';
+  const rawExp = input.experience ?? resume?.experience ?? [];
 
   // Gather technical skills
   const skillsList: string[] = Array.from(
@@ -190,77 +185,33 @@ export function generateDeterministicLinkedin(
   ).filter(Boolean);
 
   const primarySkills = skillsList.slice(0, 5);
-  const skillString = primarySkills.length > 0 ? primarySkills.join(' • ') : 'Full Stack Engineering • Architecture';
-
-  // Headline alternatives
+  const skillString = primarySkills.join(' • ');
   const headlineOptions: z.infer<typeof headlineOptionSchema>[] = [
     {
-      type: 'Impact-Driven',
-      headline: `${currentTitle} | Delivering High-Impact Scalable Solutions & Engineering Excellence`,
-      rationale: 'Highlights direct professional outcomes and strategic capability upfront.',
+      type:'Skill-Focused',
+      headline: [focus,skillString].filter(Boolean).join(' | ').slice(0,220),
+      rationale:'Check that your headline describes the role or skills you want to highlight.',
     },
     {
-      type: 'Skill-Focused',
-      headline: `${currentTitle} | ${skillString}`,
-      rationale: 'Maximizes recruiter keyword indexing by placing verified core competencies in the top fold.',
-    },
-    {
-      type: 'Executive / Leadership',
-      headline: `${currentTitle} @ ${topCompany} | Technical Architecture, Team Mentorship & System Delivery`,
-      rationale: 'Signals organizational leadership, stakeholder alignment, and enterprise ownership.',
-    },
-    {
-      type: 'Modern Specialist',
-      headline: `${currentTitle} specializing in ${primarySkills[0] || 'Modern Engineering'} & High-Reliability Systems`,
-      rationale: 'Differentiates you as a deep subject matter expert in your target domain.',
+      type:'Modern Specialist',
+      headline: ['Interested in ' + focus, input.industry].filter(Boolean).join(' | ').slice(0,220),
+      rationale:'Describe a target role without claiming you have already held it.',
     },
   ];
-
-  // Synthesize About narrative
-  const expCount = resume?.experience.length || (input.experience?.length || 2);
-  const hook = `I am a ${currentTitle} passionate about architecting resilient, customer-centric systems that drive measurable organizational impact.`;
-  const coreStory = `With hands-on experience across ${expCount} progressive professional roles, I combine strong analytical problem-solving with technical discipline. My background spans translating complex business requirements into clean, scalable software architecture.`;
-  
-  const keyAccomplishments: string[] = [];
-  if (resume?.experience && resume.experience.length > 0) {
-    for (const exp of resume.experience) {
-      if (exp.bullets && exp.bullets[0]) {
-        keyAccomplishments.push(`${exp.bullets[0].slice(0, 200)} (${exp.company})`);
-      }
-      if (keyAccomplishments.length >= 3) break;
-    }
-  }
-  if (keyAccomplishments.length === 0) {
-    keyAccomplishments.push('Designed and maintained high-reliability services with continuous integration and automated testing.');
-    keyAccomplishments.push('Collaborated with cross-functional product and engineering stakeholders to deliver roadmap commitments on schedule.');
-  }
-
-  const specialtiesBlock = `Specialties: ${skillsList.slice(0, 10).join(', ') || 'Software Architecture, API Design, Agile Delivery'}`;
-  const callToAction = 'Always open to connecting with fellow engineers, technology leaders, and discussing impactful engineering challenges.';
-
-  const fullAboutText = [
-    hook,
-    '',
-    coreStory,
-    '',
-    'Key Highlights:',
-    ...keyAccomplishments.map((k) => `• ${k}`),
-    '',
-    specialtiesBlock,
-    '',
-    callToAction,
-  ].join('\n');
-
-  // Experience enhancements
+  const hook = currentTitle ? 'Career focus: ' + currentTitle : '';
+  const coreStory = (input.about || resume?.summary || '').slice(0,800);
+  const keyAccomplishments = rawExp.flatMap(e=>e.bullets || []).filter(b=>b.trim()).slice(0,3).map(b=>b.slice(0,250));
+  const specialtiesBlock = skillString ? 'Skills: ' + skillString.slice(0,390) : '';
+  const callToAction = 'Get in touch to discuss relevant opportunities and ways to collaborate.';
+  const fullAboutText = [hook,coreStory,...keyAccomplishments,specialtiesBlock,callToAction].filter(Boolean).join('\n\n');
   const experienceEnhancements: z.infer<typeof experienceEnhancementSchema>[] = [];
-  const rawExp = input.experience || resume?.experience || [];
   for (const exp of rawExp.slice(0, 4)) {
     const bullets = exp.bullets || [];
     for (const b of bullets.slice(0, 2)) {
       if (typeof b === 'string' && b.trim().length > 10) {
         experienceEnhancements.push({
-          company: exp.company || 'Enterprise',
-          role: exp.title || 'Engineer',
+          company: exp.company || '',
+          role: exp.title || '',
           originalBullet: b,
           enhancedBullet: b.endsWith('.') ? b : `${b}.`,
           metricImpact: 'Grounded in authentic operational scope.',
@@ -270,41 +221,18 @@ export function generateDeterministicLinkedin(
     }
   }
 
-  // Recruiter keywords
-  const recruiterKeywords: z.infer<typeof recruiterKeywordSchema>[] = [
-    {
-      keyword: primarySkills[0] || 'TypeScript',
-      category: 'Hard Skill',
-      impactLevel: 'high',
-      relevanceExplanation: 'Core skill explicitly demanded in senior recruiter boolean search strings.',
-    },
-    {
-      keyword: primarySkills[1] || 'System Architecture',
-      category: 'Methodology',
-      impactLevel: 'high',
-      relevanceExplanation: 'Signals ability to design systems that scale beyond individual code contributions.',
-    },
-    {
-      keyword: 'CI/CD & DevOps',
-      category: 'Tool/Framework',
-      impactLevel: 'medium',
-      relevanceExplanation: 'Standard modern production hygiene expectation for senior hiring managers.',
-    },
-    {
-      keyword: 'Agile & Cross-functional Delivery',
-      category: 'Leadership',
-      impactLevel: 'medium',
-      relevanceExplanation: 'Crucial for passing recruiter screening calls evaluating team velocity.',
-    },
-  ];
+  const recruiterKeywords: z.infer<typeof recruiterKeywordSchema>[] = primarySkills.map(keyword=>({
+    keyword, category:'Hard Skill', impactLevel:'medium',
+    relevanceExplanation:'Listed in your supplied skills. Keep it if relevant to your target role.',
+  }));
 
   // Scoring
   const headlineLen = (input.headline || '').length;
-  const headlineScore = headlineLen >= 50 && headlineLen <= 180 ? 88 : headlineLen > 0 ? 65 : 40;
+  const headlineScore = headlineLen >= 50 && headlineLen <= 180 ? 88 : headlineLen > 0 ? 65 : 0;
   const aboutLen = (input.about || '').length;
-  const aboutScore = aboutLen >= 300 && aboutLen <= 2200 ? 90 : aboutLen > 50 ? 68 : 35;
-  const expScore = experienceEnhancements.length >= 3 ? 92 : experienceEnhancements.length > 0 ? 75 : 45;
-  const skillsScore = skillsList.length >= 8 ? 95 : skillsList.length >= 3 ? 75 : 40;
+  const aboutScore = aboutLen >= 300 && aboutLen <= 2200 ? 90 : aboutLen > 50 ? 68 : aboutLen ? 35 : 0;
+  const expScore = experienceEnhancements.length >= 3 ? 92 : experienceEnhancements.length > 0 ? 75 : 0;
+  const skillsScore = skillsList.length >= 8 ? 95 : skillsList.length >= 3 ? 75 : skillsList.length ? 40 : 0;
   const searchabilityScore = Math.round((headlineScore * 0.4) + (skillsScore * 0.4) + (aboutScore * 0.2));
   const completenessScore = Math.round(
     ((headlineLen > 0 ? 20 : 0) +
@@ -332,16 +260,15 @@ export function generateDeterministicLinkedin(
     },
     analysis: {
       strengths: [
-        'Profile contains verified professional experience entries.',
-        `Target competency keywords (${primarySkills.slice(0, 3).join(', ')}) establish solid domain relevance.`,
-        'Factual career background provides clear foundation for strong recruiter discovery.',
+        ...(experienceEnhancements.length ? ['Experience includes examples of your work.'] : []),
+        ...(primarySkills.length ? ['Skills listed: ' + primarySkills.join(', ')] : []),
       ],
       weaknesses: [
         aboutLen < 300 ? 'About section lacks an engaging personal hook and career narrative.' : 'Ensure measurable results are highlighted near the top of the summary.',
         headlineLen < 40 ? 'Current headline is overly generic; consider adding specialization or key tools.' : 'Keep headline focused to avoid keyword stuffing.',
       ],
-      profileCompletenessFeedback: `Profile completeness is at ${completenessScore}%. Add a compelling About section and 5+ endorsed skills to reach All-Star search visibility.`,
-      positioningReview: `Positioned effectively for ${currentTitle} roles within the ${industry} industry.`,
+      profileCompletenessFeedback: 'Completeness reflects supplied headline, About, experience bullets and skills.',
+      positioningReview: currentTitle ? 'Check that your examples support your focus on ' + currentTitle : 'Add a target role to focus the review.',
     },
     headlineOptions,
     improvedAbout: {
@@ -355,13 +282,8 @@ export function generateDeterministicLinkedin(
     experienceEnhancements,
     skillsRecommendations: {
       verifiedExisting: skillsList.slice(0, 15),
-      recommendedAdditions: [
-        'Cloud Infrastructure',
-        'Performance Optimization',
-        'API Architecture',
-        'Automated Testing',
-      ].filter((s) => !skillsList.map((x) => x.toLowerCase()).includes(s.toLowerCase())),
-      topIndustryPicks: ['Agile Methodologies', 'Cross-functional Collaboration', 'Technical Mentorship'],
+      recommendedAdditions: [],
+      topIndustryPicks: [],
     },
     recruiterKeywords,
     unsupportedClaimsDetected: [],
@@ -432,7 +354,7 @@ export async function optimizePublicLinkedin(
       `Current Headline: ${input.headline || '(empty)'}`,
       `Current About: ${input.about || '(empty)'}`,
       `Target Role: ${input.targetRole || '(not specified)'}`,
-      `Industry: ${input.industry || 'Technology'}`,
+      `Industry: ${input.industry || '(not specified)'}`,
       `Skills Listed: ${(input.skills || []).join(', ') || '(none)'}`,
       input.jobDescription ? `Target Job Description:\n${input.jobDescription.slice(0, 3000)}` : '',
       '=== TASK ===',
@@ -453,6 +375,8 @@ export async function optimizePublicLinkedin(
 
     return {
       ...sanitised,
+      // Use the same evidence rubric regardless of provider availability.
+      scores: generateDeterministicLinkedin(input).scores,
       provider: 'AI Engine',
       model: 'AI Engine',
       isFallback: false,
