@@ -123,6 +123,13 @@ describe('Curevo AI — Browser Draft Storage Manager', () => {
     expect(loaded?.activeTargetRole).toBe('Senior TypeScript Engineer');
     expect(loaded?.coverLetter?.paragraphs[0]).toContain('Senior TypeScript Engineer');
     expect(loaded?.savedAt).toBe(now);
+    expect(loaded).toMatchObject({ selectedCountry: 'GB', manualPageSize: false });
+    saveDraft({ ...draftPayload, selectedCountry: 'CA', manualPageSize: false }, now);
+    expect(loadDraft()).toMatchObject({ selectedCountry: 'CA', selectedPageSize: 'LETTER', manualPageSize: false });
+    saveDraft({ ...draftPayload, selectedCountry: 'US', manualPageSize: true, selectedPageSize: 'A4' }, now);
+    expect(loadDraft()).toMatchObject({ selectedCountry: 'US', selectedPageSize: 'A4', manualPageSize: true });
+    saveDraft({ ...draftPayload, selectedPageSize: 'LETTER' }, now);
+    expect(loadDraft()).toMatchObject({ selectedCountry: 'GB', selectedPageSize: 'LETTER', manualPageSize: true });
   });
 
   it('3. rejects and purges corrupted JSON safely without throwing', () => {

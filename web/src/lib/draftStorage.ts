@@ -12,6 +12,7 @@
 // 5. Account isolation: drafts are scoped by owner ID (`curevo_builder_draft_v1_usr_${userId}`
 //    vs `curevo_builder_draft_v1_anonymous`). Drafts never leak between accounts.
 
+import { defaultCountry, isCountry, paperFor, type CountryCode } from './countryOptions';
 import type {
   ResumeData,
   ATSAnalysis,
@@ -112,6 +113,8 @@ export interface BuilderDraft {
   selectedTemplate: string;
   selectedMarginDensity: 'compact' | 'normal' | 'spacious';
   selectedPageSize: PageSize;
+  selectedCountry?: CountryCode;
+  manualPageSize?: boolean;
   activeJobText: string;
   activeTargetRole: string;
   isSampleCv?: boolean;
@@ -274,6 +277,10 @@ export function validateDraft(raw: unknown): BuilderDraft | null {
     : 'preview';
 
   const resume = d.resume ? validateDraftResume(d.resume) : null;
+  const selectedCountry = isCountry(d.selectedCountry) ? d.selectedCountry : defaultCountry;
+  // Older drafts defaulted to A4. A saved Letter size was a manual choice.
+  const manualPageSize = typeof d.manualPageSize === 'boolean'
+    ? d.manualPageSize : d.selectedPageSize === 'LETTER';
 
   return {
     version: CURRENT_DRAFT_VERSION,
@@ -287,7 +294,9 @@ export function validateDraft(raw: unknown): BuilderDraft | null {
     selectedMarginDensity: ['compact', 'normal', 'spacious'].includes(d.selectedMarginDensity)
       ? d.selectedMarginDensity
       : 'normal',
-    selectedPageSize: d.selectedPageSize === 'LETTER' ? 'LETTER' : 'A4',
+    selectedCountry,
+    manualPageSize,
+    selectedPageSize: manualPageSize ? (d.selectedPageSize === 'LETTER' ? 'LETTER' : 'A4') : paperFor(selectedCountry),
     activeJobText: String(d.activeJobText || '').slice(0, 20_000),
     activeTargetRole: String(d.activeTargetRole || '').slice(0, 150),
     isSampleCv: Boolean(d.isSampleCv),

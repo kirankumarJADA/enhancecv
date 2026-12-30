@@ -1,3 +1,5 @@
+import CountryPicker from '../components/CountryPicker';
+import { defaultCountry, paperFor, type CountryCode } from '../lib/countryOptions';
 import { findStatement } from '../lib/findStatement';
 import { DraftPanel, PdfProof, WritingHint } from '../components/Studio';
 import { Undo2, Redo2, FilePenLine, ScanLine, WandSparkles, CloudUpload } from 'lucide-react';
@@ -362,7 +364,15 @@ export default function PublicBuilder() {
   const [changeLog, setChangeLog] = useState<ChangeLogEntry[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>(requestedTemplate ?? 'classic');
   const [selectedMarginDensity, setSelectedMarginDensity] = useState<'compact' | 'normal' | 'spacious'>('normal');
-  const [selectedPageSize, setSelectedPageSize] = useState<PageSize>('A4');
+  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(defaultCountry);
+  const [paperOverride, setPaperOverride] = useState<PageSize>();
+  const autoPaper = paperFor(selectedCountry);
+  const selectedPageSize = paperOverride ?? autoPaper;
+
+  function restorePaper(draft?: BuilderDraft | null) {
+    setSelectedCountry(draft?.selectedCountry ?? defaultCountry);
+    setPaperOverride(draft?.manualPageSize ? draft.selectedPageSize : undefined);
+  }
   const [previewScale, setPreviewScale] = useState<number>(1);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState<boolean>(false);
@@ -946,6 +956,7 @@ export default function PublicBuilder() {
     }
 
     const draft = loadDraft(userId);
+    restorePaper(draft);
     if (draft) {
       if (draft.resume) {
         clearExtraction();
@@ -955,7 +966,6 @@ export default function PublicBuilder() {
         setActiveTab(urlMode === 'ats' ? 'ats' : draft.activeTab);
         setSelectedTemplate(requestedTemplate || draft.selectedTemplate || 'classic');
         setSelectedMarginDensity(draft.selectedMarginDensity || 'normal');
-        setSelectedPageSize(draft.selectedPageSize || 'A4');
         setActiveJobText(draft.activeJobText || '');
         setActiveTargetRole(draft.activeTargetRole || '');
         setIsSampleCv(Boolean(draft.isSampleCv));
@@ -1058,6 +1068,8 @@ export default function PublicBuilder() {
         selectedTemplate,
         selectedMarginDensity,
         selectedPageSize,
+        selectedCountry,
+        manualPageSize: paperOverride !== undefined,
         activeJobText,
         activeTargetRole,
         isSampleCv,
@@ -1113,6 +1125,8 @@ export default function PublicBuilder() {
     selectedTemplate,
     selectedMarginDensity,
     selectedPageSize,
+    selectedCountry,
+    paperOverride,
     activeJobText,
     activeTargetRole,
     match,
@@ -1168,6 +1182,7 @@ export default function PublicBuilder() {
 
   // Reset to initial state
   const handleStartOver = () => {
+    restorePaper();
     setStep('idle');
     setResume(null);
     clearExtraction();
@@ -1945,6 +1960,7 @@ export default function PublicBuilder() {
                 onClick={() => {
                   const res = importAnonymousDraftToAccount(user.id);
                   if (res.success && res.draft) {
+                    restorePaper(res.draft);
                     if (res.draft.resume) {
                       clearExtraction();
                       setResume(res.draft.resume);
@@ -2856,13 +2872,15 @@ export default function PublicBuilder() {
                     <label htmlFor="page-size-select" className="sr-only">Paper Size</label>
                     <select
                       id="page-size-select"
-                      value={selectedPageSize}
-                      onChange={(e) => setSelectedPageSize(e.target.value as PageSize)}
+                      value={paperOverride ?? 'AUTO'}
+                      onChange={e => setPaperOverride(e.target.value === 'AUTO' ? undefined : e.target.value as PageSize)}
                       className="input py-2 text-xs font-semibold text-slate-700 bg-slate-50 border-slate-300"
                     >
-                      <option value="A4">Size: A4 (UK / Intl)</option>
+                      <option value="AUTO">Size: Auto ({autoPaper === 'LETTER' ? 'Letter' : 'A4'})</option>
+                      <option value="A4">Size: A4</option>
                       <option value="LETTER">Size: US Letter</option>
                     </select>
+                    <CountryPicker value={selectedCountry} onChange={setSelectedCountry} />
                   </div>
                   <button
                     type="button"
