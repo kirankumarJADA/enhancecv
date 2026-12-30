@@ -11,6 +11,8 @@ import {
   ZoomIn,
   X,
 } from 'lucide-react';
+import RegionPill from '../components/RegionPill';
+import { orderedTemplates, regionPreset, type RegionPreset } from '../lib/regionPresets';
 import CountryPicker from '../components/CountryPicker';
 import { preferredCountry, rememberCountry } from '../lib/draftStorage';
 import { useAuth } from '../state/AuthContext';
@@ -21,23 +23,14 @@ import { careerTools } from '../data/careerTools';
 import FooterLinks from '../components/FooterLinks';
 import DataPrivacyModal from '../components/DataPrivacyModal';
 
-const templates = [
-  'Classic',
-  'Modern',
-  'Minimal',
-  'Professional',
-  'Technical',
-  'Executive',
-];
-
-function Example({ styleIndex }: { styleIndex: number }) {
+function Example({ styleIndex, preset }: { styleIndex: number; preset: RegionPreset }) {
   return (
     <div className="example" data-ui="">
       <div className="sheet" data-template={styleIndex}>
         <h3>Olivia Bennett</h3>
         <strong>Product Designer</strong>
-        <p>London, UK &nbsp; • &nbsp; LinkedIn &nbsp; • &nbsp; Portfolio</p>
-        <h4>Profile</h4>
+        <p>{preset.sampleLocation} &nbsp; • &nbsp; LinkedIn &nbsp; • &nbsp; Portfolio</p>
+        <h4>{preset.summaryLabel}</h4>
         Product designer with 5 years of experience creating accessible digital
         experiences for fast-growing teams.
         <h4>Experience</h4>
@@ -125,6 +118,8 @@ export default function Landing() {
   const { user } = useAuth();
   const [choice, setChoice] = useState<{ owner?: string; country: CountryCode }>();
   const country = choice && choice.owner === user?.id ? choice.country : preferredCountry(user?.id);
+  const preset = regionPreset(country);
+  const templates = orderedTemplates(preset);
   function chooseCountry(country: CountryCode) {
     setChoice({ owner: user?.id, country });
     rememberCountry(country, user?.id);
@@ -162,17 +157,17 @@ export default function Landing() {
           <div className="wrap">
             <div>
               <h1>
-                A better CV,
+                A better {preset.term},
                 <br />
                 <em>line by line.</em>
               </h1>
               <p>
-                Write a CV with AI, tailor it to a job, and check your ATS score
+                Write a {preset.term} with AI, tailor it to a job, and check your ATS score
                 before you download your PDF.
               </p>
               <div className="actions">
                 <Link className="action" to="/builder?mode=create">
-                  Build my CV <ArrowRight size={19} />
+                  Build my {preset.term} <ArrowRight size={19} />
                 </Link>
                 <Link className="action secondary" to="/builder?mode=ats">
                   <ScanLine size={20} /> Check ATS score
@@ -208,13 +203,15 @@ export default function Landing() {
               </button>
             </div>
           </div>
-          <div className="template-gallery" ref={gallery}>
-            {templates.map((name, i) => (
+          <RegionPill country={country} />
+          <div key={country} className="template-gallery" ref={gallery}>
+            {templates.map(({ id, label: name, recommended, styleIndex }, i) => (
               <article key={name}>
                 <div className="template-thumbnail">
                   <div aria-hidden="true">
-                    <Example styleIndex={i} />
+                    <Example styleIndex={styleIndex} preset={preset} />
                   </div>
+                  {recommended && <span className="template-badge"><Check size={13} /> Recommended</span>}
                   <button
                     className="open-sample"
                     aria-label={'Enlarge ' + name + ' sample'}
@@ -227,7 +224,7 @@ export default function Landing() {
                   </button>
                 </div>
                 <Link
-                  to={'/builder?mode=create&template=' + name.toLowerCase()}
+                  to={'/builder?mode=create&template=' + id}
                 >
                   <strong>{name}</strong>
                   <span>
@@ -240,14 +237,14 @@ export default function Landing() {
           <dialog
             className="sample-dialog"
             ref={preview}
-            aria-label={templates[selected] + ' sample CV'}
+            aria-label={templates[selected].label + ' sample ' + preset.term}
           >
             <form method="dialog">
               <button>
                 <X size={18} /> Close preview
               </button>
             </form>
-            <Example styleIndex={selected} />
+            <Example styleIndex={templates[selected].styleIndex} preset={preset} />
           </dialog>
         </section>
         <section className="wrap block-space" id="how">

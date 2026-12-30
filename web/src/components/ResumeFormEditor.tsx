@@ -1,3 +1,4 @@
+import type { RegionPreset } from '../lib/regionPresets';
 import { updateSkills } from '../lib/updateSkills';
 // Full resume form editor used by onboarding review, the Master CV page and
 // the resume editor's editing pane.
@@ -281,7 +282,7 @@ function ChipInput({ values, onChange, placeholder }: { values: string[]; onChan
   );
 }
 
-function PersonalSection({ resume, patch }: { resume: ResumeData; patch: Patch }) {
+function PersonalSection({ resume, patch, locationHint }: { resume: ResumeData; patch: Patch; locationHint?: string }) {
   const p = resume.personal;
   const set = (key: keyof typeof p) => (e: React.ChangeEvent<HTMLInputElement>) =>
     patch((d) => {
@@ -293,7 +294,7 @@ function PersonalSection({ resume, patch }: { resume: ResumeData; patch: Patch }
       <div><label className="label">Target / current job title</label><input className="input" value={p.headline || ''} onChange={set('headline')} placeholder="e.g. Backend Engineer" /></div>
       <div><label className="label">Email</label><input className="input" type="email" value={p.email} onChange={set('email')} /></div>
       <div><label className="label">Phone</label><input className="input" value={p.phone} onChange={set('phone')} /></div>
-      <div><label className="label">Location</label><input className="input" value={p.location} onChange={set('location')} placeholder="City, Country" /></div>
+      <div><label className="label">Location</label><input className="input" value={p.location} onChange={set('location')} placeholder={locationHint ?? 'City, Country'} /></div>
       <div><label className="label">LinkedIn</label><input className="input" value={p.linkedin || ''} onChange={set('linkedin')} placeholder="linkedin.com/in/…" /></div>
       <div><label className="label">GitHub</label><input className="input" value={p.github || ''} onChange={set('github')} placeholder="github.com/…" /></div>
       <div><label className="label">Portfolio</label><input className="input" value={p.portfolio || ''} onChange={set('portfolio')} placeholder="your site" /></div>
@@ -544,10 +545,10 @@ function AchievementsSection({
   );
 }
 
-function SummarySection({ resume, patch }: { resume: ResumeData; patch: Patch }) {
+function SummarySection({ resume, patch, label }: { resume: ResumeData; patch: Patch; label?: string }) {
   return (
     <div>
-      <label className="label">Professional summary</label>
+      <label className="label">{label ?? 'Professional summary'}</label>
       <textarea
         className="input min-h-[110px]"
         rows={4}
@@ -561,6 +562,7 @@ function SummarySection({ resume, patch }: { resume: ResumeData; patch: Patch })
 }
 
 export interface ResumeFormEditorProps {
+  preset?: RegionPreset;
   resume: ResumeData;
   onChange: (updater: (draft: ResumeData) => void) => void;
   openAll?: boolean;
@@ -570,6 +572,7 @@ export interface ResumeFormEditorProps {
 }
 
 export default function ResumeFormEditor({
+  preset,
   resume,
   onChange,
   showPersonal = true,
@@ -581,10 +584,10 @@ export default function ResumeFormEditor({
     <div className="space-y-3">
       {showPersonal && (
         <Accordion title="Personal information" defaultOpen>
-          <PersonalSection resume={resume} patch={onChange} />
+          <PersonalSection locationHint={preset?.sampleLocation} resume={resume} patch={onChange} />
         </Accordion>
       )}
-      <Accordion title="Summary" defaultOpen={openAll}><SummarySection resume={resume} patch={onChange} /></Accordion>
+      <Accordion title={preset?.summaryLabel ?? 'Summary'} defaultOpen={openAll}><SummarySection label={preset?.summaryLabel} resume={resume} patch={onChange} /></Accordion>
       <Accordion title="Experience" subtitle={`${resume.experience.length} role(s)`} defaultOpen={openAll}>
         <ExperienceSection resume={resume} patch={onChange} targetSkills={targetSkills} missingSkills={missingSkills} />
       </Accordion>

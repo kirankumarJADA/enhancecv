@@ -122,8 +122,8 @@
 }
 
 .country-caption, .country-code { display: none; }
-:is(.landing-nav, .gallery-country) .cv-country { align-self: center; }
-:is(.landing-nav, .gallery-country) .country-trigger {
+:is(.landing-nav, .gallery-country, .region-controls) .cv-country { align-self: center; }
+:is(.landing-nav, .gallery-country, .region-controls) .country-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -137,7 +137,7 @@
   font-size: 14px;
   font-weight: 650;
 }
-:is(.landing-nav, .gallery-country) .country-trigger:is(:hover, [aria-expanded=true]) {
+:is(.landing-nav, .gallery-country, .region-controls) .country-trigger:is(:hover, [aria-expanded=true]) {
   background: #f4f6ff;
   border-color: #94aaf8;
 }
@@ -172,8 +172,54 @@
   .landing-nav .cv-country { margin-left: auto; }
   .landing-nav .country-panel { right: -34px; width: 90vw; }
   .gallery-country .country-caption { display: none; }
-  :is(.landing-nav, .gallery-country) .country-trigger { font-size: 13px; gap: 6px; padding: 0 9px; }
+  :is(.landing-nav, .gallery-country, .region-controls) .country-trigger { font-size: 13px; gap: 6px; padding: 0 9px; }
 }
 @media (max-width: 360px) {
   .landing-nav .country-caption { display: none; }
+}
+
+.region-pill, .template-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.region-pill {
+  padding: 6px 12px;
+  color: #334975;
+  background: #f0f4ff;
+  border: 1px solid #dee6fb;
+}
+.templates > .region-pill { margin-top: 14px; }
+.templates .template-gallery { padding-top: 18px; }
+.template-badge {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  padding: 4px 9px;
+  gap: 4px;
+  color: #086044;
+  background: #ebfff5;
+  border: 1px solid #afe7cd;
+  font-size: 11px;
+  pointer-events: none;
+}
+.studio-options .region-pill {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.region-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.region-controls .country-panel { right: auto; left: 0; }
+.region-controls .country-name { max-width: 155px; }
+@media (max-width: 420px) {
+  .region-pill { font-size: 12px; padding-inline: 9px; }
 }

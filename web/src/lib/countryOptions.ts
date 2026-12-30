@@ -1,13 +1,12 @@
 import { countries, getEmojiFlag, type TCountryCode } from 'countries-list';
+import { regionPreset } from './regionPresets';
 import type { PageSize } from '../types';
 
 export type CountryCode = TCountryCode;
 export const defaultCountry: CountryCode = 'GB';
 export const popular: CountryCode[] = ['GB', 'US', 'CA', 'AU', 'IN', 'IE', 'DE'];
-const letter = new Set<CountryCode>(['US', 'CA', 'AS', 'GU', 'MP', 'PR', 'UM', 'VI']);
-
 export function paperFor(country: CountryCode): PageSize {
-  return letter.has(country) ? 'LETTER' : 'A4';
+  return regionPreset(country).paperSize;
 }
 
 export function isCountry(value: unknown): value is CountryCode {

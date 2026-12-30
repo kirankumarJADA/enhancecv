@@ -1,5 +1,7 @@
+import RegionPill from '../components/RegionPill';
+import { orderedTemplates, regionPreset, templates } from '../lib/regionPresets';
 import CountryPicker from '../components/CountryPicker';
-import { defaultCountry, paperFor, type CountryCode } from '../lib/countryOptions';
+import type { CountryCode } from '../lib/countryOptions';
 import { findStatement } from '../lib/findStatement';
 import { DraftPanel, PdfProof, WritingHint } from '../components/Studio';
 import { Undo2, Redo2, FilePenLine, ScanLine, WandSparkles, CloudUpload } from 'lucide-react';
@@ -310,19 +312,10 @@ export function normalizeResume(r: Partial<ResumeData> | null | undefined): Resu
   };
 }
 
-const TEMPLATES = [
-  { id: 'classic', label: 'Classic', desc: 'Clean, traditional single-column layout' },
-  { id: 'modern', label: 'Modern', desc: 'Refined sapphire headers with crisp hierarchy' },
-  { id: 'minimal', label: 'Minimal', desc: 'Subtle hairlines and balanced white-space' },
-  { id: 'professional', label: 'Professional', desc: 'High-contrast typography for corporate roles' },
-  { id: 'technical', label: 'Technical', desc: 'Optimized for engineering and tech stacks' },
-  { id: 'executive', label: 'Executive', desc: 'Distinguished leadership framing' },
-];
-
 export default function PublicBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const incomingJob = useLocation().state?.targetJob;
-  const requestedTemplate = TEMPLATES.find(t => t.id === searchParams.get('template'))?.id;
+  const requestedTemplate = templates.find(id => id === searchParams.get('template'));
   const initialModeParam = searchParams.get('mode');
   const [mode, setMode] = useState<Mode>(initialModeParam === 'create' ? 'create' : initialModeParam === 'ats' ? 'ats' : 'improve');
   const [step, setStep] = useState<Step>('idle');
@@ -366,9 +359,12 @@ export default function PublicBuilder() {
   const [changeLog, setChangeLog] = useState<ChangeLogEntry[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>(requestedTemplate ?? 'classic');
   const [selectedMarginDensity, setSelectedMarginDensity] = useState<'compact' | 'normal' | 'spacious'>('normal');
-  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(defaultCountry);
+  const { user } = useAuth();
+  const userId = user?.id || null;
+  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(() => preferredCountry(userId));
   const [paperOverride, setPaperOverride] = useState<PageSize>();
-  const autoPaper = paperFor(selectedCountry);
+  const preset = regionPreset(selectedCountry);
+  const autoPaper = preset.paperSize;
   const selectedPageSize = paperOverride ?? autoPaper;
 
   function restorePaper(draft?: BuilderDraft | null) {
@@ -430,8 +426,6 @@ export default function PublicBuilder() {
   const [isSampleCv, setIsSampleCv] = useState<boolean>(false);
 
   // Draft Persistence State (Phase 9B / 9C)
-  const { user } = useAuth();
-  const userId = user?.id || null;
   const [showImportPrompt, setShowImportPrompt] = useState<boolean>(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [cloudStatus, setCloudStatus] = useState<'idle' | 'saving' | 'synced' | 'conflict' | 'error'>('idle');
@@ -2028,9 +2022,9 @@ export default function PublicBuilder() {
         {step === 'idle' && (
           <section className="studio-intro">
             <div>
-              <h1>{mode === 'create' ? 'Build your CV' : mode === 'ats' ? 'Check your ATS score' : 'Improve your CV'}</h1>
-              <p>{mode === 'create' ? 'Write your own CV or use AI to refine your draft.' : mode === 'ats'
-                ? 'Find issues that could make your CV harder to read.' : 'Bring your strongest experience forward for the role.'}</p>
+              <h1>{mode === 'create' ? 'Build your ' + preset.term : mode === 'ats' ? 'Check your ATS score' : 'Improve your ' + preset.term}</h1>
+              <p>{mode === 'create' ? 'Write your own ' + preset.term + ' or use AI to refine your draft.' : mode === 'ats'
+                ? 'Find issues that could make your ' + preset.term + ' harder to read.' : 'Bring your strongest experience forward for the role.'}</p>
             </div>
             <div className="studio-modes" role="group" aria-label="Choose a CV tool">
               {([['create','Create',FilePenLine],['improve','Improve',WandSparkles],['ats','ATS check',ScanLine]] as const).map(([id,label,Icon]) =>
@@ -2043,6 +2037,15 @@ export default function PublicBuilder() {
         )}
 
         <div className={`mx-auto px-4 sm:px-6 pt-8 ${step === 'ready' ? 'max-w-7xl 2xl:max-w-[1600px]' : 'max-w-7xl'}`}>
+          {step === 'idle' && (
+            <div className="region-controls">
+              <CountryPicker value={selectedCountry} onChange={country => {
+                setSelectedCountry(country);
+                rememberCountry(country, userId);
+              }} />
+              <RegionPill country={selectedCountry} override={paperOverride} />
+            </div>
+          )}
           {/* Global Error Banner */}
           {errorMessage && (
             <div className="card border-red-200 bg-red-50/90 p-5 text-red-800 shadow-sm mb-6 max-w-3xl mx-auto" role="alert">
@@ -2327,7 +2330,7 @@ export default function PublicBuilder() {
                       id="location"
                       type="text"
                       className="input"
-                      placeholder="e.g. London, UK or Remote"
+                      placeholder={'e.g. ' + preset.sampleLocation + ' or Remote'}
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
                     />
@@ -2854,9 +2857,9 @@ export default function PublicBuilder() {
                       onChange={(e) => setSelectedTemplate(e.target.value)}
                       className="input py-2 text-xs font-semibold text-slate-700 bg-slate-50 border-slate-300"
                     >
-                      {TEMPLATES.map((t) => (
+                      {orderedTemplates(preset).map((t) => (
                         <option key={t.id} value={t.id}>
-                          Template: {t.label}
+                          Template: {t.label}{t.recommended && ' · Recommended'}
                         </option>
                       ))}
                     </select>
@@ -2888,6 +2891,7 @@ export default function PublicBuilder() {
                       setSelectedCountry(country);
                       if (!isSampleCv) rememberCountry(country, userId);
                     }} />
+                    <RegionPill country={selectedCountry} override={paperOverride} />
                   </div>
                   <button
                     type="button"
@@ -3066,6 +3070,7 @@ export default function PublicBuilder() {
                       <span>Recheck ATS after editing</span>
                     </div>
                     <ResumeFormEditor
+                      preset={preset}
                       resume={resume}
                       onChange={handleResumeChange}
                       openAll={false}
