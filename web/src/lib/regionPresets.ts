@@ -1,9 +1,9 @@
 import { countries, type TCountryCode } from 'countries-list';
 import type { PageSize } from '../types';
 
-// The original sheet index controls the preview CSS, independent of display order.
-export const templates = ['classic', 'modern', 'minimal', 'professional', 'technical', 'executive'] as const;
-type TemplateId = typeof templates[number];
+import { templateConfigs, templateIds, type TemplateId } from '../../../server/src/lib/templateConfigs';
+
+export const templates = templateIds;
 
 export interface RegionPreset {
   paperSize: PageSize;
@@ -22,8 +22,8 @@ const base = {
 } as const;
 
 const regions = {
-  us: { ...base, paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['modern', 'technical'] },
-  canada: { ...base, paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['professional', 'modern'] },
+  us: { ...base, paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['modern', 'compact'] },
+  canada: { ...base, paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['professional', 'compact'] },
   britishIrish: { ...base, summaryLabel: 'Personal Profile', recommendedTemplates: ['classic', 'professional'] },
   europe: { ...base, photoGuidance: 'Photo optional', recommendedTemplates: ['minimal', 'modern'] },
   dach: { ...base, photoGuidance: 'Photo optional', recommendedTemplates: ['professional', 'minimal'] },
@@ -57,11 +57,9 @@ export function regionPreset(code: TCountryCode): RegionPreset {
 
 export function orderedTemplates(preset: RegionPreset) {
   const preferred = preset.recommendedTemplates;
-  return templates.map((id, styleIndex) => ({
-    id, styleIndex, label: id[0].toUpperCase() + id.slice(1),
+  const rank = (id: TemplateId) => preferred.includes(id) ? preferred.indexOf(id) : templates.length;
+  return templateConfigs.map(({id, name, category}) => ({
+    id, category, label: name,
     recommended: preferred.includes(id),
-  })).sort((a, b) => {
-    const rank = (id: TemplateId) => preferred.includes(id) ? preferred.indexOf(id) : templates.length;
-    return rank(a.id) - rank(b.id);
-  });
+  })).sort((a, b) => rank(a.id) - rank(b.id));
 }

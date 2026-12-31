@@ -2280,7 +2280,8 @@ export default function PublicBuilder() {
           {/* Option 2: Create from Scratch Form View */}
           {draft && (
             <div className="studio-compose">
-              <DraftPanel draft={draft} template={selectedTemplate} sample={handleLoadSampleCv}/>
+              <DraftPanel draft={draft} template={selectedTemplate} sample={handleLoadSampleCv}
+                pageSize={selectedPageSize} marginDensity={selectedMarginDensity} />
               <form onSubmit={handleCreateResume} className="space-y-5 min-w-0">
               {/* Card 1: Personal Details */}
               <div id="part-0" className="card p-6 sm:p-8 bg-white border-slate-200 shadow-sm">

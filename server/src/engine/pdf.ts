@@ -1,3 +1,4 @@
+import { standardOrder, orderedSections, templateStyle } from '../lib/templateConfigs';
 // ATS-friendly PDF renderer (pdfkit).
 //
 // Follows the ATS formatting rules encoded from the MIT-licensed ResumeSkills
@@ -5,7 +6,7 @@
 // MM/YYYY dates, machine-selectable text, no graphics or tables.
 
 import PDFDocument from 'pdfkit';
-import { ResumeData, PageSize, SectionKey, ALL_SECTIONS } from '../types';
+import { ResumeData, PageSize, SectionKey } from '../types';
 import { cleanStrayPipes, isSpokenLanguage } from './extraction/fields';
 
 export type { PageSize };
@@ -17,20 +18,10 @@ export const PAGE_DIMENSIONS: Record<PageSize, { width: number; height: number }
 
 export const DEFAULT_PAGE_SIZE: PageSize = 'A4';
 
-export const ATS_STANDARD_ORDER: SectionKey[] = [
-  'summary',
-  'skills',
-  'projects',
-  'experience',
-  'education',
-  'certifications',
-  'languages',
-  'achievements',
-];
+export const ATS_STANDARD_ORDER: SectionKey[] = [...standardOrder];
 
 const COLOR_INK = '#1a2233';
 const COLOR_MUTED = '#4a5568';
-const COLOR_RULE = '#d7dce5';
 
 export type MarginDensity = 'compact' | 'normal' | 'spacious';
 
@@ -59,37 +50,11 @@ export function sanitizePdfText(str: string): string {
     .replace(/\u2013/g, ' – '); // En dash
 }
 
-/**
- * Presentation-only template presets. Every preset stays single-column with
- * standard headings and selectable text — templates vary typography, spacing
- * and heading treatment only (ATS safety is a hard constraint).
- */
-interface TemplateStyle {
-  nameFont: string;
-  nameSize: number;
-  bodyFont: string;
-  headingFont: string;
-  headingSize: number;
-  bodySize: number;
-  capsHeadings: boolean;
-  ruleColor: string;
-  accentColor: string;
-  lineGap: number;
-  sectionGap: number;
-}
-
-const TEMPLATE_STYLES: Record<string, TemplateStyle> = {
-  classic: { nameFont: 'Helvetica-Bold', nameSize: 20, bodyFont: 'Helvetica', headingFont: 'Helvetica-Bold', headingSize: 10.5, bodySize: 10, capsHeadings: true, ruleColor: '#d7dce5', accentColor: '#1a2233', lineGap: 1.4, sectionGap: 0.7 },
-  modern: { nameFont: 'Helvetica-Bold', nameSize: 22, bodyFont: 'Helvetica', headingFont: 'Helvetica-Bold', headingSize: 10.5, bodySize: 10, capsHeadings: true, ruleColor: '#c7d2fe', accentColor: '#3b4fd8', lineGap: 1.6, sectionGap: 0.9 },
-  minimal: { nameFont: 'Helvetica', nameSize: 18, bodyFont: 'Helvetica', headingFont: 'Helvetica', headingSize: 10.5, bodySize: 10, capsHeadings: false, ruleColor: '#e4e7ec', accentColor: '#1a2233', lineGap: 1.8, sectionGap: 1.1 },
-  professional: { nameFont: 'Helvetica-Bold', nameSize: 19, bodyFont: 'Helvetica', headingFont: 'Helvetica-Bold', headingSize: 10.5, bodySize: 10, capsHeadings: true, ruleColor: '#cbd5e1', accentColor: '#0f2b46', lineGap: 1.2, sectionGap: 0.6 },
-  technical: { nameFont: 'Helvetica-Bold', nameSize: 19, bodyFont: 'Helvetica', headingFont: 'Helvetica-Bold', headingSize: 10, bodySize: 9.8, capsHeadings: true, ruleColor: '#d1e7dd', accentColor: '#14532d', lineGap: 1.25, sectionGap: 0.6 },
-  executive: { nameFont: 'Times-Bold', nameSize: 24, bodyFont: 'Times-Roman', headingFont: 'Times-Bold', headingSize: 11.5, bodySize: 10.5, capsHeadings: true, ruleColor: '#c2b8a3', accentColor: '#3f3527', lineGap: 1.5, sectionGap: 0.9 },
+const fonts = {
+  sans: { bodyFont: 'Helvetica', headingFont: 'Helvetica-Bold', italic: 'Helvetica-Oblique' },
+  serif: { bodyFont: 'Times-Roman', headingFont: 'Times-Bold', italic: 'Times-Italic' },
+  mono: { bodyFont: 'Courier', headingFont: 'Courier-Bold', italic: 'Courier-Oblique' },
 };
-
-function styleFor(templateId?: string): TemplateStyle {
-  return TEMPLATE_STYLES[templateId || 'classic'] || TEMPLATE_STYLES.classic;
-}
 
 function formatDateRange(start: string, end: string, current: boolean): string {
   const s = cleanStrayPipes(start || '');
@@ -100,7 +65,8 @@ function formatDateRange(start: string, end: string, current: boolean): string {
 }
 
 function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel = 0): PDFKit.PDFDocument {
-  const style = styleFor(opts.template);
+  const config = templateStyle(opts.template);
+  const style = { ...config, ...fonts[config.fontFamily] };
   const density = opts.marginDensity || 'normal';
   let margin = density === 'compact' ? 36 : density === 'spacious' ? 64 : 54;
   if (tightLevel === 1) {
@@ -171,16 +137,10 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
   };
 
   const p = resume.personal;
-  const rawOrder = resume.sectionOrder && resume.sectionOrder.length > 0 ? resume.sectionOrder : ATS_STANDARD_ORDER;
-  const visible: string[] = (
-    opts.preserveOrder
-      ? rawOrder
-      : [...rawOrder].sort((a, b) => {
-          const rankA = ATS_STANDARD_ORDER.indexOf(a as SectionKey);
-          const rankB = ATS_STANDARD_ORDER.indexOf(b as SectionKey);
-          return (rankA === -1 ? 999 : rankA) - (rankB === -1 ? 999 : rankB);
-        })
-  ).filter((k) => !(resume.hiddenSections || []).includes(k));
+  const order = opts.enforceAtsOrder ? standardOrder : style.sectionOrder;
+  const visible = (opts.preserveOrder && resume.sectionOrder?.length
+    ? resume.sectionOrder : orderedSections(resume.sectionOrder, order)
+  ).filter(k => !(resume.hiddenSections || []).includes(k as SectionKey));
 
   const heading = (title: string, minFollower = minHeadingFollower) => {
     const isTop = doc.y <= margin + 1;
@@ -189,31 +149,24 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
     }
 
     doc.font(style.headingFont).fontSize(headingSize);
-    const cleanTitle = style.capsHeadings ? sanitizePdfText(title).toUpperCase() : sanitizePdfText(title);
-    const textHeight = doc.heightOfString(cleanTitle, {
-      width: contentWidth,
-      characterSpacing: style.capsHeadings ? 1.2 : 0.2,
-    });
-    // PDFKit strokes do not advance the text cursor. Reserve the same
-    // clearance during pagination and drawing, including single-page fits.
-    const ruleOffset = 0.5;
-    const belowRule = tightLevel > 0 ? 4 : 5;
-    ensureSpace(textHeight + ruleOffset + belowRule + minFollower);
-
+    const band = style.sectionStyle === 'dark-band';
+    const inset = band ? 4 : 0;
+    const cleanTitle = style.sectionStyle === 'clean' ? sanitizePdfText(title) : sanitizePdfText(title).toUpperCase();
+    const options = { width: contentWidth - 2 * inset, characterSpacing: style.tracking };
+    const textHeight = doc.heightOfString(cleanTitle, options);
+    const height = textHeight + 2 * inset;
+    const clearance = tightLevel > 0 ? 4 : 5;
+    ensureSpace(height + clearance + minFollower);
     const y = doc.y;
-    doc.fillColor(style.accentColor).text(
-      cleanTitle,
-      margin,
-      y,
-      { characterSpacing: style.capsHeadings ? 1.2 : 0.2, width: contentWidth }
-    );
-    doc
-      .moveTo(margin, doc.y + ruleOffset)
-      .lineTo(margin + contentWidth, doc.y + ruleOffset)
-      .lineWidth(0.75)
-      .strokeColor(style.ruleColor)
-      .stroke();
-    doc.y += ruleOffset + belowRule;
+    if (band) doc.rect(margin, y, contentWidth, height).fill(style.accentColor);
+    doc.fillColor(band ? '#ffffff' : style.accentColor)
+      .text(cleanTitle, margin + inset, y + inset, options);
+    if (style.sectionStyle === 'underline') {
+      doc.moveTo(margin, doc.y + 0.5).lineTo(margin + contentWidth, doc.y + 0.5)
+        .lineWidth(0.65).strokeColor(style.accentColor).stroke();
+    }
+    doc.x = margin;
+    doc.y += inset + clearance;
   };
 
   const bodyText = (text: string, textOpts: PDFKit.Mixins.TextOptions = {}) => {
@@ -261,39 +214,13 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
     doc.text(text, margin, doc.y, opts);
   };
 
-  const twoColRow = (left: string, leftBold: boolean, right: string) => {
-    const gutter = right ? 10 : 0;
-    const leftWidth = right ? contentWidth * 0.72 - gutter : contentWidth;
-    const rightWidth = contentWidth * 0.28;
-    const leftFont = leftBold ? style.headingFont : style.bodyFont;
-    const leftSize = bodySize + 0.5;
-    const rightSize = bodySize - 0.5;
-
-    doc.font(leftFont).fontSize(leftSize);
-    const cleanLeft = sanitizePdfText(cleanStrayPipes(left));
-    const leftHeight = doc.heightOfString(cleanLeft, { width: leftWidth });
-
-    doc.font(style.bodyFont).fontSize(rightSize);
-    const cleanRight = sanitizePdfText(cleanStrayPipes(right));
-    const rightHeight = doc.heightOfString(cleanRight, { width: rightWidth });
-    const rowHeight = Math.max(leftHeight, rightHeight);
-
-    ensureSpace(rowHeight + (tightLevel > 0 ? 16 : 28));
-
-    const y = doc.y;
-    doc.font(leftFont).fontSize(leftSize).fillColor(COLOR_INK);
-    doc.text(cleanLeft, margin, y, { width: leftWidth, continued: false });
-    const afterLeft = doc.y;
-
-    doc.font(style.bodyFont).fontSize(rightSize).fillColor(COLOR_MUTED);
-    if (cleanRight) doc.text(cleanRight, margin + leftWidth + gutter, y, { width: rightWidth, align: 'right' });
-    doc.y = Math.max(afterLeft, doc.y, y + rowHeight);
-    doc.x = margin;
-  };
-
   // ---- Header ----
   const name = sanitizePdfText(cleanStrayPipes(p.fullName || 'Your Name'));
-  doc.font(style.nameFont).fontSize(nameSize).fillColor(style.accentColor).text(name, margin, margin, { width: contentWidth });
+  const align = style.centered ? 'center' : 'left';
+  const bar = style.headerStyle === 'accent-bar';
+  if (bar) doc.rect(margin, margin, contentWidth, 3).fill(style.accentColor);
+  doc.font(style.headingFont).fontSize(nameSize).fillColor(style.accentColor)
+    .text(name, margin, margin + (bar ? 10 : 0), { width: contentWidth, align });
   doc.moveDown(0.12);
 
   // Standard ATS Contact Order: Name on line 1, and Location | Phone | Email | LinkedIn | GitHub on line 2
@@ -337,7 +264,7 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
         sanitizePdfText(line),
         margin,
         doc.y,
-        { width: contentWidth, lineGap: 1 }
+        { width: contentWidth, lineGap: 1, align }
       );
       doc.moveDown(0.1);
     }
@@ -467,10 +394,10 @@ function generateResumeDoc(resume: ResumeData, opts: RenderOpts = {}, tightLevel
         heading('Projects');
         for (const pr of resume.projects) {
           const tech = pr.tech && pr.tech.length > 0 ? `  |  ${pr.tech.map(cleanStrayPipes).join(', ')}` : '';
-          twoColRow(cleanStrayPipes(pr.name || 'Project'), true, cleanStrayPipes(pr.link || ''));
+          datedHeading(cleanStrayPipes(pr.name || 'Project'), cleanStrayPipes(pr.link || ''));
           if (pr.description?.trim()) bodyText(cleanStrayPipes(pr.description.replace(/\s+/g, ' ').trim()));
           if (tech) {
-            doc.font('Helvetica-Oblique').fontSize(bodySize - 0.5).fillColor(COLOR_MUTED).text(
+            doc.font(style.italic).fontSize(bodySize - 0.5).fillColor(COLOR_MUTED).text(
               sanitizePdfText(cleanStrayPipes(tech.trim())),
               margin,
               doc.y,

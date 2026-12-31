@@ -1,3 +1,4 @@
+import { templateIds } from '../lib/templateConfigs';
 import { profileLookupAvailable, profileSlug, publicProfile } from '../lib/linkedinPreview';
 // Curevo AI — Public Stateless Resume API powered by NVIDIA Nemotron.
 //
@@ -8,7 +9,7 @@ import { profileLookupAvailable, profileSlug, publicProfile } from '../lib/linke
 //   - POST /api/public/match   (Deterministic Job Match analysis)
 //   - POST /api/public/improve (NVIDIA Nemotron resume rebuild + Truth Guard + ATS)
 //   - POST /api/public/create       (NVIDIA Nemotron resume creation from user facts)
-//   - POST /api/public/pdf          (Stream PDF download across all 6 ATS-safe templates)
+//   - POST /api/public/pdf          (Stream PDF download across all ATS-safe templates)
 //   - POST /api/public/cover-letter (Truth-Guarded AI & ResumeSkills Cover Letter)
 //   - POST /api/public/cover-letter/pdf (Stream ATS-safe Cover Letter PDF)
 
@@ -991,16 +992,9 @@ router.post(
 
 // ---------------------------------------------------------------------------
 // 6. POST /api/public/pdf
-// Renders and streams downloadable PDF across all 6 ATS-safe templates
+// Renders and streams downloadable PDF across all ATS-safe templates
 // ---------------------------------------------------------------------------
-const ALLOWED_TEMPLATES = new Set([
-  'classic',
-  'modern',
-  'minimal',
-  'professional',
-  'technical',
-  'executive',
-]);
+const ALLOWED_TEMPLATES = new Set<string>(templateIds);
 
 router.post(
   '/pdf',

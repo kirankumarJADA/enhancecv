@@ -159,17 +159,8 @@
   width: 100%;
   max-width: none;
   min-height: 141cqw !important;
-  padding: 7cqw !important;
-  font-size: 1.9cqw;
+  font-size: calc(var(--paper-size) * .19cqw);
   overflow-wrap: anywhere;
-}
-.draft-sheet .paper h1 {
-  font-size: 4.2cqw;
-}
-.draft-sheet
-  .paper
-  :is(.paper-heading, .paper-item-title, .paper-dates, .muted) {
-  font-size: 1.9cqw !important;
 }
 .draft-lines {
   position: absolute;

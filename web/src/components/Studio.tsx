@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download, Eye, FileText, X } from 'lucide-react';
-import type { ResumeData } from '../types';
+import type { ResumeData, PageSize } from '../types';
 import ResumePreview from './ResumePreview';
 import { requestPdf } from '../api';
 import './Studio.css';
@@ -17,10 +17,14 @@ const sections = [
 export function DraftPanel({
   draft,
   template,
+  pageSize,
+  marginDensity,
   sample,
 }: {
   draft: ResumeData;
   template: string;
+  pageSize: PageSize;
+  marginDensity: 'compact' | 'normal' | 'spacious';
   sample: () => void;
 }) {
   const p = draft.personal;
@@ -70,7 +74,8 @@ export function DraftPanel({
           <ResumePreview
             resume={draft}
             template={template}
-            marginDensity="compact"
+            pageSize={pageSize}
+            marginDensity={marginDensity}
           />
           {empty && (
             <div className="draft-lines" aria-hidden="true">

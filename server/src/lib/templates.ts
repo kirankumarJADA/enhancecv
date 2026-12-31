@@ -1,3 +1,4 @@
+import { templateConfigs } from './templateConfigs';
 // Resume template registry.
 //
 // CONTENT (ResumeData) stays fully separate from PRESENTATION (template).
@@ -14,50 +15,9 @@ export interface ResumeTemplate {
   bestFor: string[];
 }
 
-export const TEMPLATES: ResumeTemplate[] = [
-  {
-    id: 'classic',
-    name: 'Classic',
-    description: 'The original Curevo layout — traditional serif-free styling trusted by every industry.',
-    atsSafe: true,
-    bestFor: ['general', 'business', 'finance', 'administration'],
-  },
-  {
-    id: 'modern',
-    name: 'Modern',
-    description: 'Clean spacing with a subtle accent on section headings, for product, marketing and startup roles.',
-    atsSafe: true,
-    bestFor: ['product', 'marketing', 'startup', 'design'],
-  },
-  {
-    id: 'minimal',
-    name: 'Minimal',
-    description: 'Maximum whitespace and quiet typography — ideal for graduates and early-career applications.',
-    atsSafe: true,
-    bestFor: ['graduate', 'entry', 'intern', 'academic'],
-  },
-  {
-    id: 'professional',
-    name: 'Professional',
-    description: 'Denser, formal presentation suited to consulting, operations and senior business roles.',
-    atsSafe: true,
-    bestFor: ['consulting', 'operations', 'manager', 'senior'],
-  },
-  {
-    id: 'technical',
-    name: 'Technical',
-    description: 'Tight, keyword-forward structure that keeps a full skills inventory visible for engineering roles.',
-    atsSafe: true,
-    bestFor: ['software', 'engineer', 'developer', 'data', 'devops', 'technical'],
-  },
-  {
-    id: 'executive',
-    name: 'Executive',
-    description: 'Authoritative spacing and strong name presence for leadership and director-level applications.',
-    atsSafe: true,
-    bestFor: ['director', 'executive', 'head', 'vp', 'leadership'],
-  },
-];
+export const TEMPLATES: ResumeTemplate[] = templateConfigs.map(({ id, name, description, bestFor }) => ({
+  id, name, description, bestFor: [...bestFor], atsSafe: true,
+}));
 
 export const DEFAULT_TEMPLATE_ID = 'classic';
 

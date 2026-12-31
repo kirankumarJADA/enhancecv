@@ -1,10 +1,12 @@
+import { extractFile } from '../src/engine/extract';
+import { templateIds } from '../src/lib/templateConfigs';
 // Comprehensive Regression Suite: A4 & US Letter PDF Support
 //
 // Verifies:
 // 1. PDFKit page dimensions for A4 (595.28 x 841.89 pt) and US Letter (612 x 792 pt).
 // 2. Defaulting to A4 when pageSize is omitted (UK / international standard).
 // 3. Dynamic content width and margin calculations across compact, normal, and spacious densities.
-// 4. Rendering across all 6 ATS-safe templates (Classic, Modern, Minimal, Professional, Technical, Executive) for both paper sizes.
+// 4. Rendering across all ATS-safe templates for both paper sizes.
 // 5. Multi-page document generation and pagination consistency across page boundaries.
 // 6. Cover letter PDF generation with A4 and US Letter sizes.
 
@@ -174,8 +176,8 @@ describe('A4 & US Letter PDF Support', () => {
     });
   });
 
-  describe('2. All 6 Templates Across Both Page Sizes', () => {
-    const templates = ['classic', 'modern', 'minimal', 'professional', 'technical', 'executive'] as const;
+  describe('2. all Templates Across Both Page Sizes', () => {
+    const templates = templateIds;
     const sizes: PageSize[] = ['A4', 'LETTER'];
 
     for (const template of templates) {
@@ -198,6 +200,28 @@ describe('A4 & US Letter PDF Support', () => {
           expect(parsed.text).toContain('CloudScale Technologies');
           expect(parsed.text).toContain('Principal Cloud Architect');
           expect(parsed.text).toContain('Imperial College London');
+          const { resume: imported } = await extractFile({
+            buffer, size: buffer.length, originalname: 'sample.pdf', mimetype: 'application/pdf',
+          } as Express.Multer.File);
+          expect(imported.experience).toHaveLength(2);
+          expect(imported.experience[0].startDate).toBe('01/2021');
+          expect(imported.education).toHaveLength(1);
+          expect(imported.education[0].startDate).toBe('2014');
+          expect(imported.projects).toHaveLength(1);
+          expect(imported.certifications).toHaveLength(1);
+          const text = parsed.text.replace(/ +/g, ' ');
+          expect(text).toContain('Principal Cloud Architect | Jan 2021 – Present');
+          expect(text).toContain('B.Sc. Computing (Honours), Computer Science | 2014 – 2017');
+          expect(text).toContain('OpenTelemetry Observability Mesh | github.com/janedoe/otel-mesh');
+          const role = text.indexOf('Principal Cloud Architect');
+          if (template === 'graduate') {
+            expect(text.indexOf('Imperial College London')).toBeLessThan(text.indexOf('OpenTelemetry'));
+            expect(text.indexOf('OpenTelemetry')).toBeLessThan(role);
+          }
+          if (template === 'healthcare-public') {
+            expect(text).toContain('AWS Certified Solutions Architect');
+            expect(text.indexOf('AWS Certified Solutions Architect')).toBeLessThan(role);
+          }
         });
       }
     }

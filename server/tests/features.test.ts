@@ -397,7 +397,7 @@ describe('Templates', () => {
   it('lists all ATS-safe templates with the selection state', async () => {
     const res = await userA.get('/api/templates');
     expect(res.status).toBe(200);
-    expect(res.body.templates).toHaveLength(6);
+    expect(res.body.templates).toHaveLength(10);
     expect(res.body.templates.every((t: { atsSafe: boolean }) => t.atsSafe)).toBe(true);
     expect(res.body.selected).toBe('classic');
   });

@@ -1,3 +1,6 @@
+import { categories, type TemplateId } from '../../../server/src/lib/templateConfigs';
+import ResumePreview from '../components/ResumePreview';
+import type { ResumeData } from '../types';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -23,34 +26,30 @@ import { careerTools } from '../data/careerTools';
 import FooterLinks from '../components/FooterLinks';
 import DataPrivacyModal from '../components/DataPrivacyModal';
 
-function Example({ styleIndex, preset }: { styleIndex: number; preset: RegionPreset }) {
+const sample: ResumeData = {
+  personal: { fullName: 'Olivia Bennett', location: '', email: 'olivia@example.com', phone: '', portfolio: 'olivia.example.com' },
+  summary: 'Product designer with five years of experience making digital services easier to use for people with disabilities.',
+  skills: { technical: ['Figma', 'Prototyping', 'User research', 'Accessibility testing'], soft: [] },
+  experience: [{
+    id: 'job', title: 'Senior Product Designer', company: 'Forma Studio',
+    startDate: '2023', endDate: '', current: true,
+    bullets: ['Redesigned onboarding across web and mobile, increasing activation by 32%.',
+      'Built a design system used by six product teams.'],
+  }, {
+    id: 'previous', title: 'Product Designer', company: 'Fieldwork Labs',
+    startDate: '2019', endDate: '2023', current: false,
+    bullets: ['Tested payment flows with 24 customers and reduced abandoned checkouts by 16%.'],
+  }],
+  education: [{ id: 'degree', degree: 'BA Graphic Design', institution: 'College of Art and Design', startDate: '2015', endDate: '2019' }],
+  projects: [{ id: 'project', name: 'Accessible booking service', bullets: ['Worked with patients to simplify appointment scheduling at three community clinics.'] }],
+  certifications: [{ id: 'cert', name: 'Certified Professional in Accessibility Core Competencies', issuer: 'IAAP', year: '2024' }],
+  languages: [], achievements: [], customSections: [], sectionOrder: [], hiddenSections: [],
+};
+
+function Example({ id, preset }: { id: TemplateId; preset: RegionPreset }) {
   return (
-    <div className="example" data-ui="">
-      <div className="sheet" data-template={styleIndex}>
-        <h3>Olivia Bennett</h3>
-        <strong>Product Designer</strong>
-        <p>{preset.sampleLocation} &nbsp; • &nbsp; LinkedIn &nbsp; • &nbsp; Portfolio</p>
-        <h4>{preset.summaryLabel}</h4>
-        Product designer with 5 years of experience creating accessible digital
-        experiences for fast-growing teams.
-        <h4>Experience</h4>
-        <b>Senior Product Designer</b>
-        <small> | 2023 – Present</small>
-        <p>Forma Studio</p>
-        <ul>
-          <li>
-            Redesigned onboarding, <mark>increasing activation by 32%</mark>{' '}
-            across web and mobile.
-          </li>
-          <li>Built a design system used by 6 product teams.</li>
-        </ul>
-        <h4>Skills</h4>
-        Figma &nbsp; / &nbsp; User research &nbsp; / &nbsp; Prototyping
-        <h4>Education</h4>
-        <b>BA Graphic Design</b>
-        <small> | 2015 – 2019</small>
-      </div>
-    </div>
+    <ResumePreview template={id} pageSize={preset.paperSize} summaryLabel={preset.summaryLabel}
+      resume={{ ...sample, personal: { ...sample.personal, location: preset.sampleLocation } }} />
   );
 }
 
@@ -119,7 +118,8 @@ export default function Landing() {
   const [choice, setChoice] = useState<{ owner?: string; country: CountryCode }>();
   const country = choice && choice.owner === user?.id ? choice.country : preferredCountry(user?.id);
   const preset = regionPreset(country);
-  const templates = orderedTemplates(preset);
+  const [filter, setFilter] = useState('All');
+  const templates = orderedTemplates(preset).filter(t => filter === 'All' || t.category === filter);
   function chooseCountry(country: CountryCode) {
     setChoice({ owner: user?.id, country });
     rememberCountry(country, user?.id);
@@ -128,7 +128,7 @@ export default function Landing() {
   const gallery = useRef<HTMLDivElement>(null);
   function stepGallery(direction: number) {
     const list = gallery.current;
-    if (!list) return;
+    if (!list || list.children.length < 2) return;
     const step =
       list.children[1].getBoundingClientRect().left -
       list.children[0].getBoundingClientRect().left;
@@ -148,7 +148,7 @@ export default function Landing() {
   }
   const preview = useRef<HTMLDialogElement>(null);
   const [privacy, setPrivacy] = useState(false);
-  const [selected, select] = useState(0);
+  const [selected, select] = useState<TemplateId>('classic');
   return (
     <>
       <Navbar countryPicker={picker} />
@@ -191,7 +191,7 @@ export default function Landing() {
           <div className="gallery-heading">
             <h2>Choose your template</h2>
             <div className="gallery-country">{picker}</div>
-            <div className="gallery-arrows">
+            {templates.length > 1 && <div className="gallery-arrows">
               <button
                 aria-label="Previous template"
                 onClick={() => stepGallery(-1)}
@@ -201,22 +201,30 @@ export default function Landing() {
               <button aria-label="Next template" onClick={() => stepGallery(1)}>
                 <ArrowRight size={20} />
               </button>
-            </div>
+            </div>}
           </div>
-          <RegionPill country={country} />
-          <div key={country} className="template-gallery" ref={gallery}>
-            {templates.map(({ id, label: name, recommended, styleIndex }, i) => (
+          <div className="template-tools">
+            <div className="template-filters" role="group" aria-label="Filter templates">
+              {['All', ...categories].map(category => (
+                <button key={category} type="button" aria-pressed={filter === category}
+                  onClick={() => setFilter(category)}>{category}</button>
+              ))}
+            </div>
+            <RegionPill country={country} />
+          </div>
+          <div key={country + filter} className="template-gallery" ref={gallery}>
+            {templates.map(({ id, label: name, recommended }) => (
               <article key={name}>
                 <div className="template-thumbnail">
                   <div aria-hidden="true">
-                    <Example styleIndex={styleIndex} preset={preset} />
+                    <Example id={id} preset={preset} />
                   </div>
                   {recommended && <span className="template-badge"><Check size={13} /> Recommended</span>}
                   <button
                     className="open-sample"
                     aria-label={'Enlarge ' + name + ' sample'}
                     onClick={() => {
-                      select(i);
+                      select(id);
                       preview.current?.showModal();
                     }}
                   >
@@ -237,14 +245,14 @@ export default function Landing() {
           <dialog
             className="sample-dialog"
             ref={preview}
-            aria-label={templates[selected].label + ' sample ' + preset.term}
+            aria-label={selected + ' sample ' + preset.term}
           >
             <form method="dialog">
               <button>
                 <X size={18} /> Close preview
               </button>
             </form>
-            <Example styleIndex={templates[selected].styleIndex} preset={preset} />
+            <Example id={selected} preset={preset} />
           </dialog>
         </section>
         <section className="wrap block-space" id="how">

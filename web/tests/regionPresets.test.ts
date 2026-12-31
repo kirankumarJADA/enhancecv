@@ -3,7 +3,7 @@ import { allCountries } from '../src/lib/countryOptions';
 import { orderedTemplates, regionPreset, templates } from '../src/lib/regionPresets';
 
 describe('country presets', () => {
-  it('keeps every original design and preview index when ranking templates', () => {
+  it('keeps every original design and name when ranking templates', () => {
     for (const code of allCountries) {
       const preset = regionPreset(code);
       const ordered = orderedTemplates(preset);
@@ -11,7 +11,7 @@ describe('country presets', () => {
       expect(ordered.map(t => t.id).sort()).toEqual([...templates].sort());
       expect(ordered.filter(t => t.recommended).map(t => t.id)).toEqual(preset.recommendedTemplates);
       expect(ordered.slice(0, preset.recommendedTemplates.length).every(t => t.recommended)).toBe(true);
-      expect(ordered.every(t => templates[t.styleIndex] === t.id)).toBe(true);
+      expect(ordered.find(t => t.id === 'legal-finance')?.label).toBe('Legal / Finance');
     }
   });
 

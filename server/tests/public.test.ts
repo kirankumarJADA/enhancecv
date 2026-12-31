@@ -1,3 +1,4 @@
+import { templateIds } from '../src/lib/templateConfigs';
 // Test suite verifying Phase 2: Public Stateless Resume API & NVIDIA Nemotron Integration.
 // Validates:
 // - All public routes operate statelessly without authentication, cookies, or PostgreSQL.
@@ -5,7 +6,7 @@
 // - Deterministic ATS evaluation and JD matching.
 // - Complete NVIDIA-powered resume improvement with Truth Guard.
 // - New resume creation from user facts with Truth Guard enforcement.
-// - PDF streaming across all 6 ATS-safe templates.
+// - PDF streaming across all ATS-safe templates.
 // - Clear, safe error responses for unconfigured AI, timeouts, malformed responses, and rate/concurrency limits.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -406,10 +407,10 @@ describe('Phase 2 — Public Stateless API & NVIDIA Nemotron Backend', () => {
   });
 
   // -------------------------------------------------------------
-  // 5. POST /api/public/pdf (PDF Generation for all 6 templates)
+  // 5. POST /api/public/pdf (PDF Generation for all templates)
   // -------------------------------------------------------------
-  describe('5. POST /api/public/pdf (Download Across 6 Templates)', () => {
-    const templates = ['classic', 'modern', 'minimal', 'professional', 'technical', 'executive'];
+  describe('5. POST /api/public/pdf (Download Across All Templates)', () => {
+    const templates = templateIds;
 
     for (const template of templates) {
       it(`renders and streams a valid PDF for template "${template}"`, async () => {

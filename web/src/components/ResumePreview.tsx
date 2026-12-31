@@ -1,3 +1,4 @@
+import { templateStyle, orderedSections } from '../../../server/src/lib/templateConfigs';
 // Live A4-style resume preview. Mirrors the server-side PDF layout
 // (single column, standard headings, simple bullets) so what you edit is
 // what you download.
@@ -9,55 +10,20 @@ const SECTION_LABELS: Record<SectionKey, string> = {
   experience: 'Professional Experience',
   projects: 'Projects',
   education: 'Education',
-  skills: 'Skills',
+  skills: 'Technical Skills',
   certifications: 'Certifications',
   languages: 'Languages',
   achievements: 'Achievements',
 };
 
-function Heading({ children, template }: { children: React.ReactNode; template?: string }) {
-  if (template === 'modern') {
-    return (
-      <div className="paper-heading" style={{ color: '#1d4ed8', borderBottomColor: '#93c5fd' }}>
-        {children}
-      </div>
-    );
-  }
-  if (template === 'minimal') {
-    return (
-      <div className="paper-heading" style={{ borderBottom: '1px solid #e2e8f0', color: '#475569', letterSpacing: '0.05em' }}>
-        {children}
-      </div>
-    );
-  }
-  if (template === 'executive') {
-    return (
-      <div className="paper-heading" style={{ color: '#0f172a', borderBottom: '2px solid #0f172a', fontWeight: 800 }}>
-        {children}
-      </div>
-    );
-  }
-  if (template === 'technical') {
-    return (
-      <div className="paper-heading" style={{ color: '#0f766e', borderBottom: '1.5px solid #5eead4' }}>
-        {children}
-      </div>
-    );
-  }
-  if (template === 'professional') {
-    return (
-      <div className="paper-heading" style={{ color: '#0f2b46', borderBottom: '1.5px solid #cbd5e1' }}>
-        {children}
-      </div>
-    );
-  }
+function Heading({ children }: { children: React.ReactNode }) {
   return <div className="paper-heading">{children}</div>;
 }
 
-function Dates({ start, end, current }: { start?: string; end?: string; current?: boolean }) {
+function Dates({ start, end, current, fallback }: { start?: string; end?: string; current?: boolean; fallback?: string }) {
   const s = start || '';
   const e = current ? 'Present' : end || '';
-  const text = [s, e].filter(Boolean).join(' – ');
+  const text = [s, e].filter(Boolean).join(' – ') || fallback;
   if (!text) return null;
   return <span className="paper-dates"> | {text}</span>;
 }
@@ -68,40 +34,51 @@ export default function ResumePreview({
   template = 'classic',
   marginDensity = 'normal',
   pageSize = 'A4',
+  summaryLabel,
 }: {
   resume: ResumeData;
   scale?: number;
   template?: string;
   marginDensity?: 'compact' | 'normal' | 'spacious';
   pageSize?: PageSize;
+  summaryLabel?: string;
 }) {
   const p = resume.personal;
-  const visible: string[] = (resume.sectionOrder?.length ? resume.sectionOrder : (Object.keys(SECTION_LABELS) as SectionKey[])).filter(
-    (k) => !(resume.hiddenSections || []).includes(k)
+  const style = templateStyle(template);
+  const visible = orderedSections(resume.sectionOrder, style.sectionOrder).filter(
+    (k) => !(resume.hiddenSections || []).includes(k as SectionKey)
   );
 
-  const contactBits = [p.location, p.phone, p.email].filter(Boolean) as string[];
-  const linkBits = [p.linkedin, p.github, p.portfolio].filter(Boolean) as string[];
+  const contactBits = [p.location, p.phone, p.email, p.linkedin, p.github, p.portfolio].filter(Boolean);
 
   const isA4 = (pageSize || 'A4').toUpperCase() === 'A4';
-  const paddingStyle =
-    marginDensity === 'compact'
-      ? { padding: '32px 36px', minHeight: isA4 ? '980px' : '920px' }
-      : marginDensity === 'spacious'
-      ? { padding: '64px 68px' }
-      : { padding: '48px 52px' };
+  const margin = marginDensity === 'compact' ? 36 : marginDensity === 'spacious' ? 64 : 54;
+  const font = { sans: 'Arial, sans-serif', serif: '"Times New Roman", serif', mono: '"Courier New", monospace' };
+  const gap = marginDensity === 'compact' ? 0.8 : marginDensity === 'spacious' ? 1.15 : 1;
+  const paperStyle = {
+    ...(scale !== 1 ? { zoom: scale } : {}),
+    fontFamily: font[style.fontFamily],
+    padding: (100 * margin / (isA4 ? 595.28 : 612)) + '%',
+    lineHeight: 1.16 + style.lineGap * gap / style.bodySize,
+    '--paper-size': style.bodySize,
+    '--paper-accent': style.accentColor,
+    '--name-size': style.nameSize / style.bodySize + 'em',
+    '--heading-size': style.headingSize / style.bodySize + 'em',
+    '--section-gap': style.sectionGap * gap * 1.3 + 'em',
+    '--tracking': style.tracking / style.headingSize + 'em',
+  };
 
   return (
     <div
-      className={`paper template-${template} page-size-${(pageSize || 'A4').toLowerCase()}`}
-      style={{
-        ...(scale !== 1 ? { zoom: scale } : {}),
-        ...paddingStyle,
-      }}
+      className={`paper template-${template} page-size-${pageSize.toLowerCase()}`}
+      data-heading={style.sectionStyle}
+      data-header={style.headerStyle}
+      style={paperStyle}
     >
-      <h1>{p.fullName || 'Your Name'}</h1>
-      <div className="muted" style={{ fontSize: 12 }}>{contactBits.join('  |  ')}</div>
-      {linkBits.length > 0 && <div style={{ fontSize: 11.5, color: '#2b6cb0' }}>{linkBits.join('  |  ')}</div>}
+      <div className="paper-header">
+        <div className="paper-name">{p.fullName || 'Your Name'}</div>
+        <div className="muted">{contactBits.join(' | ')}</div>
+      </div>
 
       {visible.map((key) => {
         if (key.startsWith('custom_')) {
@@ -109,8 +86,8 @@ export default function ResumePreview({
           if (!custom || custom.bullets.filter(Boolean).length === 0) return null;
           return (
             <section key={key}>
-              <Heading template={template}>{custom.title}</Heading>
-              <ul style={{ margin: 0, paddingLeft: 16 }}>
+              <Heading>{custom.title}</Heading>
+              <ul style={{ margin: 0, paddingLeft: '1.25em' }}>
                 {custom.bullets.filter(Boolean).map((b, i) => (
                   <li key={i} style={{ listStyle: 'disc' }}>{b}</li>
                 ))}
@@ -123,7 +100,7 @@ export default function ResumePreview({
             if (!resume.summary?.trim()) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
+                <Heading>{summaryLabel ?? SECTION_LABELS[key]}</Heading>
                 <p style={{ whiteSpace: 'pre-wrap' }}>{resume.summary}</p>
               </section>
             );
@@ -131,21 +108,20 @@ export default function ResumePreview({
             if (resume.experience.length === 0) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
+                <Heading>{SECTION_LABELS[key]}</Heading>
                 {resume.experience.map((e) => (
-                  <div key={e.id} style={{ marginBottom: 10 }}>
+                  <div key={e.id} style={{ marginBottom: '0.36em' }}>
                     <div>
                       <span className="paper-item-title">{e.title || e.company || 'Role'}</span>
                       <Dates start={e.startDate} end={e.endDate} current={e.current} />
                     </div>
-                    {(e.title || e.company) && (
-                      <div className="muted" style={{ fontSize: 12 }}>
+                    {e.title && e.company && (
+                      <div className="muted" style={{ fontSize: '0.96em' }}>
                         {e.company}
-                        {e.title && e.company ? '' : ''}
                         {e.location ? `, ${e.location}` : ''}
                       </div>
                     )}
-                    <ul style={{ margin: '3px 0 0', paddingLeft: 16 }}>
+                    <ul style={{ margin: '0.2em 0 0', paddingLeft: '1.25em' }}>
                       {e.bullets.filter(Boolean).map((b, i) => (
                         <li key={i} style={{ listStyle: 'disc' }}>{b}</li>
                       ))}
@@ -159,18 +135,18 @@ export default function ResumePreview({
             if (resume.projects.length === 0) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
+                <Heading>{SECTION_LABELS[key]}</Heading>
                 {resume.projects.map((pr) => (
-                  <div key={pr.id} style={{ marginBottom: 8 }}>
-                    <div className="flex items-baseline justify-between gap-3">
+                  <div key={pr.id} style={{ marginBottom: '0.36em' }}>
+                    <div className="paper-project">
                       <span className="paper-item-title">{pr.name || 'Project'}</span>
-                      {pr.link && <span className="paper-dates">{pr.link}</span>}
+                      {pr.link && <span className="paper-dates"> | {pr.link}</span>}
                     </div>
-                    {pr.description && <div className="muted" style={{ fontSize: 12 }}>{pr.description}</div>}
+                    {pr.description && <div className="muted" style={{ fontSize: '0.96em' }}>{pr.description}</div>}
                     {pr.tech && pr.tech.length > 0 && (
-                      <div style={{ fontSize: 11.5, fontStyle: 'italic' }} className="muted">{pr.tech.join(', ')}</div>
+                      <div style={{ fontSize: '0.95em', fontStyle: 'italic' }} className="muted">{pr.tech.join(', ')}</div>
                     )}
-                    <ul style={{ margin: '3px 0 0', paddingLeft: 16 }}>
+                    <ul style={{ margin: '0.2em 0 0', paddingLeft: '1.25em' }}>
                       {pr.bullets.filter(Boolean).map((b, i) => (
                         <li key={i} style={{ listStyle: 'disc' }}>{b}</li>
                       ))}
@@ -188,7 +164,7 @@ export default function ResumePreview({
             if (!groups.length && tech.length === 0 && soft.length === 0) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
+                <Heading>{SECTION_LABELS[key]}</Heading>
                 {groups.map((group, i) => (
                   <p key={i}><strong>{group.category}:</strong> {group.items.join(', ')}</p>
                 ))}
@@ -209,17 +185,17 @@ export default function ResumePreview({
             if (resume.education.length === 0) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
+                <Heading>{SECTION_LABELS[key]}</Heading>
                 {resume.education.map((ed) => (
-                  <div key={ed.id} style={{ marginBottom: 6 }}>
+                  <div key={ed.id} style={{ marginBottom: '0.36em' }}>
                     <div>
                       <span className="paper-item-title">
-                        {[ed.degree?.trim(), ed.field?.trim()].filter(Boolean).join(/^in\s/i.test(ed.field?.trim() || '') ? ' ' : ', ')}
+                        {[ed.degree?.trim(), ed.field?.trim()].filter(Boolean).join(/^in\s/i.test(ed.field?.trim() || '') ? ' ' : ', ') || ed.institution}
                       </span>
-                      <Dates start={ed.startDate} end={ed.endDate} />
+                      <Dates start={ed.startDate} end={ed.endDate} fallback={ed.dateDisplay} />
                     </div>
-                    <div className="muted" style={{ fontSize: 12 }}>
-                      {[ed.institution, ed.grade].filter(Boolean).join('  |  ')}
+                    <div className="muted" style={{ fontSize: '0.96em' }}>
+                      {[ed.degree || ed.field ? ed.institution : null, ed.grade].filter(Boolean).join('  |  ')}
                     </div>
                   </div>
                 ))}
@@ -230,8 +206,8 @@ export default function ResumePreview({
             if (resume.certifications.length === 0) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
-                <ul style={{ margin: 0, paddingLeft: 16 }}>
+                <Heading>{SECTION_LABELS[key]}</Heading>
+                <ul style={{ margin: 0, paddingLeft: '1.25em' }}>
                   {resume.certifications.map((c) => (
                     <li key={c.id} style={{ listStyle: 'disc' }}>
                       {[c.name, ...[c.issuer, c.year].filter(v => v && !c.name.toLowerCase().includes(v.toLowerCase()))].filter(Boolean).join(' — ')}
@@ -245,7 +221,7 @@ export default function ResumePreview({
             if (resume.languages.length === 0) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
+                <Heading>{SECTION_LABELS[key]}</Heading>
                 <p>{resume.languages.map((l) => (l.proficiency ? `${l.name} (${l.proficiency})` : l.name)).join(', ')}</p>
               </section>
             );
@@ -254,8 +230,8 @@ export default function ResumePreview({
             if (resume.achievements.length === 0) return null;
             return (
               <section key={key}>
-                <Heading template={template}>{SECTION_LABELS[key]}</Heading>
-                <ul style={{ margin: 0, paddingLeft: 16 }}>
+                <Heading>{SECTION_LABELS[key]}</Heading>
+                <ul style={{ margin: 0, paddingLeft: '1.25em' }}>
                   {resume.achievements.filter(Boolean).map((a, i) => (
                     <li key={i} style={{ listStyle: 'disc' }}>{a}</li>
                   ))}
