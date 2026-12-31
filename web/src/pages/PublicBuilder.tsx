@@ -2885,9 +2885,17 @@ export default function PublicBuilder() {
                       className="input py-2 text-xs font-semibold text-slate-700 bg-slate-50 border-slate-300"
                     >
                       <option value="AUTO">Size: Auto ({autoPaper === 'LETTER' ? 'Letter' : 'A4'})</option>
-                      <option value="A4">Size: A4</option>
-                      <option value="LETTER">Size: US Letter</option>
+                      <option value="A4">Size: A4 (manual)</option>
+                      <option value="LETTER">Size: US Letter (manual)</option>
                     </select>
+                    {paperOverride && (
+                      <button type="button" className="paper-reset" onClick={() => {
+                        setPaperOverride(undefined);
+                        document.getElementById('page-size-select')?.focus();
+                      }}>
+                        <span>Reset to Auto</span> ({autoPaper === 'LETTER' ? 'US Letter' : 'A4'})
+                      </button>
+                    )}
                     <CountryPicker value={selectedCountry} onChange={country => {
                       setSelectedCountry(country);
                       if (!isSampleCv) rememberCountry(country, userId);

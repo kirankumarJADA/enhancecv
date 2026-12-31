@@ -8,6 +8,7 @@ export const templates = templateIds;
 export interface RegionPreset {
   paperSize: PageSize;
   term: 'Resume' | 'CV';
+  pageHint?: '1-page' | '2-page' | '1–2-page';
   summaryLabel: 'Professional Summary' | 'Personal Profile';
   photoGuidance: 'No photo (standard)' | 'Photo optional';
   recommendedTemplates: readonly [TemplateId, TemplateId?];
@@ -22,12 +23,13 @@ const base = {
 } as const;
 
 const regions = {
-  us: { ...base, paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['modern', 'compact'] },
-  canada: { ...base, paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['professional', 'compact'] },
-  britishIrish: { ...base, summaryLabel: 'Personal Profile', recommendedTemplates: ['classic', 'professional'] },
+  us: { ...base, pageHint: '1-page', paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['modern', 'compact'] },
+  canada: { ...base, pageHint: '1–2-page', paperSize: 'LETTER', term: 'Resume', recommendedTemplates: ['professional', 'compact'] },
+  britishIrish: { ...base, pageHint: '2-page', summaryLabel: 'Personal Profile', recommendedTemplates: ['classic', 'professional'] },
   europe: { ...base, photoGuidance: 'Photo optional', recommendedTemplates: ['minimal', 'modern'] },
-  dach: { ...base, photoGuidance: 'Photo optional', recommendedTemplates: ['professional', 'minimal'] },
+  dach: { ...base, pageHint: '1–2-page', photoGuidance: 'Photo optional', recommendedTemplates: ['professional', 'minimal'] },
   oceania: { ...base, recommendedTemplates: ['modern', 'classic'] },
+  india: { ...base, term: 'Resume', pageHint: '1–2-page', recommendedTemplates: ['technical', 'professional'] },
   southAsia: { ...base, recommendedTemplates: ['technical', 'professional'] },
   global: { ...base, recommendedTemplates: ['classic', 'minimal'] },
 } as const satisfies Record<string, Omit<RegionPreset, 'sampleLocation'>>;
@@ -37,7 +39,7 @@ const byCountry: Partial<Record<TCountryCode, keyof typeof regions>> = {
   CA: 'canada', GB: 'britishIrish', IE: 'britishIrish',
   DE: 'dach', AT: 'dach', CH: 'dach',
   AU: 'oceania', NZ: 'oceania',
-  IN: 'southAsia', BD: 'southAsia', BT: 'southAsia', LK: 'southAsia',
+  IN: 'india', BD: 'southAsia', BT: 'southAsia', LK: 'southAsia',
   MV: 'southAsia', NP: 'southAsia', PK: 'southAsia', AF: 'southAsia',
 };
 

@@ -121,6 +121,7 @@ export default function Landing() {
   const [filter, setFilter] = useState('All');
   const templates = orderedTemplates(preset).filter(t => filter === 'All' || t.category === filter);
   function chooseCountry(country: CountryCode) {
+    setFilter('All');
     setChoice({ owner: user?.id, country });
     rememberCountry(country, user?.id);
   }
