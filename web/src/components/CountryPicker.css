@@ -121,9 +121,8 @@
   .studio-work .studio-options {grid-template-columns: 1fr;}
 }
 
-.country-caption, .country-code { display: none; }
-:is(.landing-nav, .gallery-country, .region-controls) .cv-country { align-self: center; }
-:is(.landing-nav, .gallery-country, .region-controls) .country-trigger {
+:is(.gallery-country, .region-controls) .cv-country { align-self: center; }
+:is(.gallery-country, .region-controls) .country-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -137,27 +136,14 @@
   font-size: 14px;
   font-weight: 650;
 }
-:is(.landing-nav, .gallery-country, .region-controls) .country-trigger:is(:hover, [aria-expanded=true]) {
+:is(.gallery-country, .region-controls) .country-trigger:is(:hover, [aria-expanded=true]) {
   background: #f4f6ff;
   border-color: #94aaf8;
 }
-.landing-nav .country-name { display: none; }
-.landing-nav .country-code, .country-caption { display: inline; }
 .studio-options .country-caption { display: none; }
 .country-caption { color: #566581; font-weight: 500; }
 .gallery-country { margin-left: auto; }
 .gallery-country .country-name { max-width: 170px; }
-.landing-nav .country-panel { font-weight: 500; }
-@media (min-width: 1024px) and (max-width: 1199px) {
-  .landing-nav.site-head nav, .landing-nav.site-head nav > .lg\:flex { gap: 14px; }
-  .landing-nav .country-caption { display: none; }
-}
-@media (max-width: 1023px) {
-  .landing-nav .cv-country { order: 4; }
-  .landing-nav.site-head nav { order: 1; }
-  .landing-nav .tool-menu { left: 0; right: auto; }
-  .landing-nav.site-head .action { order: 2; }
-}
 @media (max-width: 860px) {
   .home .gallery-heading { flex-wrap: wrap; gap: 16px 6px; }
   .gallery-heading h2 { width: 100%; }
@@ -166,18 +152,9 @@
   .gallery-country .country-name { max-width: min(38vw, 180px); }
 }
 @media (max-width: 560px) {
-  .landing-nav.site-head .action { display: none; }
-  .landing-nav.site-head nav { order: 5; }
-  .landing-nav .tool-menu { left: auto; right: 0; }
-  .landing-nav .cv-country { margin-left: auto; }
-  .landing-nav .country-panel { right: -34px; width: 90vw; }
   .gallery-country .country-caption { display: none; }
-  :is(.landing-nav, .gallery-country, .region-controls) .country-trigger { font-size: 13px; gap: 6px; padding: 0 9px; }
+  :is(.gallery-country, .region-controls) .country-trigger { font-size: 13px; gap: 6px; padding: 0 9px; }
 }
-@media (max-width: 360px) {
-  .landing-nav .country-caption { display: none; }
-}
-
 .region-pill, .template-badge {
   display: inline-flex;
   align-items: center;

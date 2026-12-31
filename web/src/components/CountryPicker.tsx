@@ -55,7 +55,6 @@ export default function CountryPicker({ value, onChange }: Props) {
         <span className="country-flag" aria-hidden="true">{selected.flag}</span>
         <span className="country-caption">Country</span>
         <span className="country-name">{selected.name}</span>
-        <span className="country-code">{value}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </button>
       {open && (

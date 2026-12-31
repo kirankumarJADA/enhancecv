@@ -151,7 +151,7 @@ export default function Landing() {
   const [selected, select] = useState<TemplateId>('classic');
   return (
     <>
-      <Navbar countryPicker={picker} />
+      <Navbar />
       <main className="home">
         <section className="intro" id="preview">
           <div className="wrap">
